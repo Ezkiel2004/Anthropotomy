@@ -39,7 +39,7 @@ try {
  const c = CREDENTIALS;
  const req = async(path,body,method='POST') => { const r=await fetch('/api/'+path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:r.status,...await r.json()};};
  let n=0; const check=(condition,label)=>{if(!condition)throw Error(label);n++;};
- const fixture={full_name:'Auth Test Student',school_id:'AUTH-ID-2026',email:'auth@example.com',contact_no:'09171234567',section:'Rizal',username:'auth-student',password:'StudyWell!2026',confirm_password:'StudyWell!2026',terms:true};
+ const fixture={full_name:'Auth Test Student',school_id:'136512140001',email:'auth@example.com',contact_no:'09171234567',section:'Rizal',username:'auth-student',password:'StudyWell!2026',confirm_password:'StudyWell!2026',terms:true};
  check((await req('auth/register.php',fixture)).status===409,'Unconfigured school year blocked');
  check((await req('auth/login.php',c)).success,'Existing teacher login');
  check((await req('config.php',{academic_year:'2026-2027',school_name:'Anthropotomy Test School',grade_level:'Grade 10'},'PUT')).success,'Configure isolated school');
@@ -66,7 +66,7 @@ try {
  document.querySelector('[data-password=regPassword]').click();updateStrength();
  check(document.getElementById('passwordStrength').value===4,'Strength indicator');
  document.getElementById('termsLink').click();check(document.getElementById('termsModal').open,'Terms opens');document.getElementById('termsModal').close();
- document.getElementById('regUsername').value='auth-browser';document.getElementById('studentId').value='AUTH-BROWSER';
+ document.getElementById('regUsername').value='auth-browser';document.getElementById('studentId').value='136512140002';
  await handleRegister({preventDefault(){}});
  check(!document.getElementById('loginView').hidden && !document.getElementById('loginSuccess').hidden,'Registration switches to success login');
  document.getElementById('forgotLink').click();check(document.getElementById('forgotModal').open,'Recovery dialog opens');document.getElementById('forgotModal').close();

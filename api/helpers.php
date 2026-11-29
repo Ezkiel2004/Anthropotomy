@@ -133,6 +133,48 @@ function validateQuestion(string $type, mixed $hotspot, mixed $options, float $p
     }
 }
 
+// Field rules shared by sign-up, Settings and the teacher's student forms (docs/superpowers/specs/2026-11-29-auth-validation-design.md).
+// Each returns the cleaned value or answers 422 with the field's message; a value that is not a string fails like a bad one.
+function checkFullName(mixed $value): string {
+    $name = is_string($value) ? preg_replace('/ {2,}/', ' ', trim($value)) : '';
+    if (!preg_match('/^\p{L}[\p{L}\p{M} .\'\-]{1,119}$/uD', $name)) jsonError('Enter your full name using letters, spaces, periods, apostrophes or hyphens (2 to 120 characters).', 422);
+    return $name;
+}
+
+function checkSchoolId(mixed $value): string {
+    $id = is_string($value) ? trim($value) : '';
+    if (!preg_match('/^\d{12}$/D', $id)) jsonError('Enter your 12-digit LRN (Learner Reference Number).', 422);
+    return $id;
+}
+
+/** Returns '' for an allowed blank. Quoted local parts, backslashes and [IP] domains pass PHP's filter but not here. */
+function checkEmail(mixed $value, bool $required): string {
+    $email = is_string($value) ? trim($value) : ($value === null ? '' : null);
+    if ($email === '' && !$required) return '';
+    if ($email === null || mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL) || preg_match('/["\\\\\s]|@\[/', $email)) jsonError('Enter a valid email address, such as name@example.com.', 422);
+    return $email;
+}
+
+function checkUsername(mixed $value): string {
+    $username = is_string($value) ? trim($value) : '';
+    if (!preg_match('/^[A-Za-z0-9_.-]{3,50}$/D', $username)) jsonError('Username must use 3–50 letters, numbers, periods, underscores or hyphens.', 422);
+    return $username;
+}
+
+/** Returns '' for an allowed blank. */
+function checkContactNo(mixed $value, bool $required): string {
+    $phone = is_string($value) ? trim($value) : ($value === null ? '' : null);
+    if ($phone === '' && !$required) return '';
+    if ($phone === null || mb_strlen($phone) > 20 || !preg_match('/^[+0-9\s().-]+$/D', $phone) || strlen(preg_replace('/\D/', '', $phone)) < 7) jsonError('Enter a valid contact number with at least 7 digits.', 422);
+    return $phone;
+}
+
+/** Never trimmed: spaces are part of a password. */
+function checkPassword(mixed $value): string {
+    if (!is_string($value) || mb_strlen($value) < 8 || strlen($value) > 72) jsonError('Password must have at least 8 characters and no more than 72 bytes.', 422);
+    return $value;
+}
+
 // ── CORS & Content-Type Headers ─────────────────────────────────
 function setCorsHeaders(): void {
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';

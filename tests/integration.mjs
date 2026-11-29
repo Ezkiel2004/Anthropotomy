@@ -633,4 +633,10 @@ for(const path of ['/database/reset_student_progress.php','/database/schema.php'
     const pdf=await make('Notes.pdf',{file:'sample.pdf'});
     s=await one(student,pdf.data.lesson_id);check(pdf.data.preview===false&&s.has_preview===false&&s.can_download===true,'A PDF lesson has no preview and stays downloadable');
 }
+// Sign-up rules (spec 2026-11-29): a bad field is refused with 422 and creates nothing.
+const signup={full_name:"Ma. Señorita O'Neil-Peña Jr.",school_id:'136512140001',email:'signup@example.com',contact_no:'09171234567',section:'Rizal',username:'signup-student',password:'signup-test-password',confirm_password:'signup-test-password',terms:true};
+for(const [change,label] of [[{full_name:'=HYPERLINK("http://x")'},'Name cannot start with a formula'],[{full_name:'Juan "JJ" Cruz'},'Name rejects quotes'],[{full_name:'Juan\nCruz'},'Name rejects line breaks'],[{school_id:'13651214000'},'LRN needs 12 digits'],[{school_id:'AUTH-ID-2026'},'LRN is digits only'],[{email:'"a\\b"@example.com'},'Email rejects a quoted local part'],[{email:'a@[192.0.2.1]'},'Email rejects an IP domain']])check((await guest('auth/register.php','POST',{...signup,...change})).status===422,label);
+check((await guest('auth/register.php','POST',signup)).status===201,'Sign-up accepts a real name with ñ, periods, apostrophes and hyphens');
+check((await guest('auth/register.php','POST',{...signup,full_name:'  Juan   Dela  Cruz ',school_id:'136512140003',username:'signup-spaces',email:'spaces@example.com'})).status===201,'Sign-up accepts extra spaces in a name');
+{const spaced=client();await spaced('auth/login.php','POST',{username:'signup-spaces',password:signup.password});check((await spaced('auth/session.php')).data.full_name==='Juan Dela Cruz','Extra spaces in a name are cleaned, not kept');}
 console.log(`Integration checks passed: ${assertions}`);
