@@ -46,7 +46,7 @@ function validate(form) {
         let message = '';
         if (input.required && (input.type === 'checkbox' ? !input.checked : !input.value.trim())) message = input.type === 'checkbox' ? 'Please agree to the Terms and Conditions to register.' : 'Please complete this field.';
         else if (input.validity.typeMismatch) message = 'Enter a valid email address, such as name@example.com.';
-        else if (input.id === 'fullName' && !/^\p{L}[\p{L}\p{M} .'\-]{1,119}$/u.test(input.value.trim().replace(/ {2,}/g, ' '))) message = 'Enter your full name using letters, spaces, periods, apostrophes or hyphens (2 to 120 characters).';
+        else if (input.id === 'fullName' && !/^\p{L}[\p{L}\p{M} .'\-]{1,119}$/u.test(input.value.replace(/\u2019/g, "'").trim().replace(/ {2,}/g, ' '))) message = 'Enter your full name using letters, spaces, periods, apostrophes or hyphens (2 to 120 characters).';
         else if (input.id === 'studentId' && !/^\d{12}$/.test(input.value.trim())) message = 'Enter your 12-digit LRN (Learner Reference Number).';
         else if (input.id === 'regUsername' && !/^[A-Za-z0-9_.-]{3,50}$/.test(input.value)) message = 'Use 3–50 letters, numbers, periods, underscores or hyphens.';
         else if (input.id === 'contactNo' && (!/^[+\d\s().-]+$/.test(input.value) || input.value.replace(/\D/g, '').length < 7)) message = 'Enter a valid contact number with at least 7 digits.';

@@ -650,6 +650,8 @@ for(const [change,label] of [[{full_name:'=HYPERLINK("http://x")'},'Name cannot 
 check((await guest('auth/register.php','POST',signup)).status===201,'Sign-up accepts a real name with ñ, periods, apostrophes and hyphens');
 check((await guest('auth/register.php','POST',{...signup,full_name:'  Juan   Dela  Cruz ',school_id:'136512140003',username:'signup-spaces',email:'spaces@example.com'})).status===201,'Sign-up accepts extra spaces in a name');
 {const spaced=client();await spaced('auth/login.php','POST',{username:'signup-spaces',password:signup.password});check((await spaced('auth/session.php')).data.full_name==='Juan Dela Cruz','Extra spaces in a name are cleaned, not kept');}
+check((await guest('auth/register.php','POST',{...signup,full_name:'Maria D’Souza',school_id:'136512140004',username:'signup-curly',email:'curly@example.com'})).status===201,'Sign-up accepts the curly apostrophe phone keyboards type');
+{const curly=client();await curly('auth/login.php','POST',{username:'signup-curly',password:signup.password});check((await curly('auth/session.php')).data.full_name==="Maria D'Souza",'A curly apostrophe is saved as a straight one');}
 // Sign-in attempt limit (spec 2026-11-29): 5 failures per name and address, or 50 per address, within 15 minutes.
 // Requests reach this server from 127.0.0.1, so Cloudflare's header stands in for each visitor's address.
 const tryLogin=(username,password,ip)=>fetch(base+'/api/auth/login.php',{method:'POST',headers:{'Content-Type':'application/json','CF-Connecting-IP':ip},body:JSON.stringify({username,password})}).then(r=>r.status);

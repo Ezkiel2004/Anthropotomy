@@ -136,7 +136,8 @@ function validateQuestion(string $type, mixed $hotspot, mixed $options, float $p
 // Field rules shared by sign-up, Settings and the teacher's student forms (docs/superpowers/specs/2026-11-29-auth-validation-design.md).
 // Each returns the cleaned value or answers 422 with the field's message; a value that is not a string fails like a bad one.
 function checkFullName(mixed $value): string {
-    $name = is_string($value) ? preg_replace('/ {2,}/', ' ', trim($value)) : '';
+    // Phone keyboards type a curly apostrophe (U+2019); it is saved as a straight one.
+    $name = is_string($value) ? preg_replace('/ {2,}/', ' ', trim(str_replace("\u{2019}", "'", $value))) : '';
     if (!preg_match('/^\p{L}[\p{L}\p{M} .\'\-]{1,119}$/uD', $name)) jsonError('Enter your full name using letters, spaces, periods, apostrophes or hyphens (2 to 120 characters).', 422);
     return $name;
 }

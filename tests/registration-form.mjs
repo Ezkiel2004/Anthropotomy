@@ -17,6 +17,7 @@ await send('Page.navigate', {url: base + '/login.html#register'});
 await until(`document.readyState === 'complete' && document.querySelectorAll('#section option').length > 1`);
 // Fills step 1, presses Continue, and reports what the form shows.
 const tryStep1 = (name, lrn) => evaluate(`(() => {
+  document.getElementById('regBack').click();
   const set = (id, value) => { const input = document.getElementById(id); input.value = value; input.dispatchEvent(new Event('input', {bubbles: true})); };
   set('fullName', ${JSON.stringify(name)}); set('studentId', ${JSON.stringify(lrn)});
   const section = document.getElementById('section'); section.value = section.options[1].value;
@@ -31,6 +32,18 @@ assert.equal(shown.lrn, 'Enter your 12-digit LRN (Learner Reference Number).', '
 assert.equal(shown.step2, false, 'The form stays on step 1 while a field is wrong');
 shown = await tryStep1("Ma. Señorita O'Neil-Peña Jr.", '136512140009');
 assert.ok(shown.step2 && !shown.name && !shown.lrn, 'A real name and a 12-digit LRN move on to step 2');
+shown = await tryStep1('Maria D’Souza', '136512140010');
+assert.ok(shown.step2 && !shown.name, 'The curly apostrophe phone keyboards type is accepted');
+// Settings must still save an older name that the new rule would refuse: only a changed name is checked (on the server).
+for (const page of ['student/settings.html', 'teacher/settings.html']) {
+  const saves = await evaluate(`(async () => {
+    const doc = new DOMParser().parseFromString(await (await fetch('/${page}')).text(), 'text/html');
+    const input = document.adoptNode(doc.getElementById('settingFullName'));
+    document.body.append(input); input.value = 'Cruz, Juan III';
+    const ok = input.checkValidity(); input.remove(); return ok;
+  })()`);
+  assert.equal(saves, true, `${page} still saves an older name the new rule would refuse`);
+}
 await send('Target.closeTarget', {targetId: target.id}).catch(() => {});
 socket.close();
-console.log('Registration form checks passed: 4');
+console.log('Registration form checks passed: 7');
