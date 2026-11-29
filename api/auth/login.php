@@ -19,6 +19,14 @@
 require_once __DIR__ . '/../helpers.php';
 requireMethod('POST');
 
+/** The visitor's address. Behind the Cloudflare tunnel every request arrives from this PC, so only then is Cloudflare's header used. */
+function clientIp(): string {
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    $forwarded = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '';
+    if (in_array($ip, ['127.0.0.1', '::1'], true) && filter_var($forwarded, FILTER_VALIDATE_IP)) $ip = $forwarded;
+    return substr($ip, 0, 45);
+}
+
 $body = getJsonBody();
 
 $username = requireField($body, 'username', 'Username');
@@ -27,12 +35,28 @@ if (!is_string($username) || !is_string($password) || mb_strlen($username) > 50 
     jsonError('Enter a valid student ID or username and password.', 422);
 }
 
+// Attempt limit: 5 failures for one name from one address, or 50 from one address, within 15 minutes.
+$db = Database::getInstance();
+$identifier = mb_strtolower($username);
+$ip = clientIp();
+$recent = $db->fetchOne(
+    'SELECT COALESCE(SUM(identifier = ?), 0) AS mine, COUNT(*) AS total FROM login_attempts
+     WHERE ip = ? AND attempted_at > NOW() - INTERVAL 15 MINUTE',
+    [$identifier, $ip]
+);
+if ((int) $recent['mine'] >= 5 || (int) $recent['total'] >= 50) {
+    jsonError('Too many sign-in attempts. Wait 15 minutes and try again.', 429);
+}
+
 // Attempt authentication via the Auth class (uses bcrypt + PDO)
 $user = Auth::login($username, $password);
 
 if (!$user) {
+    $db->query('INSERT INTO login_attempts (identifier, ip, attempted_at) VALUES (?, ?, NOW())', [$identifier, $ip]);
+    $db->query('DELETE FROM login_attempts WHERE attempted_at < NOW() - INTERVAL 1 DAY');
     jsonError('Invalid username or password.', 401);
 }
+$db->query('DELETE FROM login_attempts WHERE identifier = ? AND ip = ?', [$identifier, $ip]);
 
 // Build the response data (exclude sensitive fields)
 $responseData = [

@@ -650,4 +650,14 @@ for(const [change,label] of [[{full_name:'=HYPERLINK("http://x")'},'Name cannot 
 check((await guest('auth/register.php','POST',signup)).status===201,'Sign-up accepts a real name with ñ, periods, apostrophes and hyphens');
 check((await guest('auth/register.php','POST',{...signup,full_name:'  Juan   Dela  Cruz ',school_id:'136512140003',username:'signup-spaces',email:'spaces@example.com'})).status===201,'Sign-up accepts extra spaces in a name');
 {const spaced=client();await spaced('auth/login.php','POST',{username:'signup-spaces',password:signup.password});check((await spaced('auth/session.php')).data.full_name==='Juan Dela Cruz','Extra spaces in a name are cleaned, not kept');}
+// Sign-in attempt limit (spec 2026-11-29): 5 failures per name and address, or 50 per address, within 15 minutes.
+// Requests reach this server from 127.0.0.1, so Cloudflare's header stands in for each visitor's address.
+const tryLogin=(username,password,ip)=>fetch(base+'/api/auth/login.php',{method:'POST',headers:{'Content-Type':'application/json','CF-Connecting-IP':ip},body:JSON.stringify({username,password})}).then(r=>r.status);
+for(let i=1;i<=5;i++)check(await tryLogin('fixture-student','wrong-password','198.51.100.7')===401,'Wrong password '+i+' is refused normally');
+check(await tryLogin('fixture-student','replacement-test-password','198.51.100.7')===429,'The sixth try is blocked even with the right password');
+check(await tryLogin('Fixture-STUDENT','replacement-test-password','198.51.100.7')===429,'Changing letter case does not reset the count');
+check(await tryLogin(credentials.username,credentials.password,'198.51.100.7')===200,'Another account from the same address still signs in');
+check(await tryLogin('fixture-student','replacement-test-password','198.51.100.8')===200,'The same account from another address still signs in');
+for(let i=0;i<50;i++)await tryLogin('spray-'+i,'wrong-password','198.51.100.9');
+check(await tryLogin(credentials.username,credentials.password,'198.51.100.9')===429,'Fifty failures from one address block every name');
 console.log(`Integration checks passed: ${assertions}`);

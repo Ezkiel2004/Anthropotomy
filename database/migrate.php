@@ -4,6 +4,8 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/connection.php';
 $pdo = Database::getInstance()->getConnection();
 $pdo->exec("CREATE TABLE IF NOT EXISTS app_settings (setting_key VARCHAR(80) PRIMARY KEY, setting_value TEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+// Failed sign-ins, counted per lower-cased name and address by api/auth/login.php; rows older than a day are deleted there.
+$pdo->exec("CREATE TABLE IF NOT EXISTS login_attempts (attempt_id INT AUTO_INCREMENT PRIMARY KEY, identifier VARCHAR(50) NOT NULL, ip VARCHAR(45) NOT NULL, attempted_at DATETIME NOT NULL, INDEX (identifier, ip, attempted_at), INDEX (ip, attempted_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 $pdo->exec("CREATE TABLE IF NOT EXISTS anatomy_content (
  system_id INT UNSIGNED PRIMARY KEY, model_url VARCHAR(500) NULL,
  key_facts LONGTEXT NULL, structures LONGTEXT NULL, source_text TEXT NULL,
