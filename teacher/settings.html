@@ -82,13 +82,13 @@
               <div class="form-group">
                 <label>Full Name</label>
                 <div class="input-wrapper">
-                  <input type="text" id="settingFullName" required/>
+                  <input type="text" id="settingFullName" required maxlength="120" pattern="\p{L}[\p{L}\p{M} .'\-]{1,119}" title="Enter your full name using letters, spaces, periods, apostrophes or hyphens (2 to 120 characters)."/>
                 </div>
               </div>
               <div class="form-group">
                 <label>Email Address</label>
                 <div class="input-wrapper">
-                  <input type="email" id="settingEmail"/>
+                  <input type="email" id="settingEmail" maxlength="150"/>
                 </div>
               </div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:var(--space-3);">

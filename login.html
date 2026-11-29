@@ -72,7 +72,7 @@
           <fieldset class="au-step" id="regStep1">
             <legend class="sr-only">About you</legend>
             <div class="field"><label for="fullName">Full name</label><div class="au-input"><input id="fullName" name="full_name" autocomplete="name" required maxlength="120"></div></div>
-            <div class="field"><label for="studentId">Student ID</label><div class="au-input"><input id="studentId" name="school_id" required maxlength="20" aria-describedby="studentIdHint"></div><small id="studentIdHint">The ID your school issued you.</small></div>
+            <div class="field"><label for="studentId">Student ID</label><div class="au-input"><input id="studentId" name="school_id" required maxlength="12" inputmode="numeric" pattern="\d{12}" title="Enter your 12-digit LRN (Learner Reference Number)." aria-describedby="studentIdHint"></div><small id="studentIdHint">Your 12-digit LRN.</small></div>
             <div class="field"><label for="section">Section</label><div class="au-input au-select"><select id="section" name="section" required><option value="">Select your section</option></select><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="assets/icons/interface.svg?v=20261112-icons5#caret-down"/></svg></div></div>
             <button class="au-btn" type="button" id="regNext"><span>Continue</span><span class="au-btn-disc"><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="assets/icons/interface.svg?v=20261112-icons5#arrow-right"/></svg></span></button>
           </fieldset>
@@ -115,7 +115,7 @@
     <p class="au-lead">Your account details and learning activity are stored in this system so your teachers can manage your profile and monitor academic progress. Contact your teacher to request corrections or help with your account.</p>
     <button type="button" class="au-btn au-btn--quiet dialog-close">Close</button>
   </dialog>
-  <script src="assets/js/login.js?v=20261112-files1"></script>
+  <script src="assets/js/login.js?v=20261129-validation1"></script>
   <script src="assets/js/site-config.js"></script>
 </body>
 </html>
