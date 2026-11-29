@@ -18,7 +18,7 @@ const AnatomyLayersCore = (() => {
         let first = null, clear = null;
         for (const hit of hits) {
             const part = resolvePart(hit.object);
-            if (!part) continue;
+            if (!part || part.visible === false) continue; // hidden for the other body (or out in the study tray)
             if (focusedPartId && part.userData.part_id === focusedPartId) return part;
             if (seeThrough(hit.object)) { if (!clear) clear = part; }
             else if (!first) first = part;
@@ -54,6 +54,7 @@ const AnatomyLayersCore = (() => {
         if (!state) return '';
         if (state.status === 'loading') return state.progress == null ? 'Loading…' : `Loading ${state.progress}%`;
         if (state.status === 'error') return "Couldn't load — select to retry";
+        if (state.addonStatus === 'error') return "Female parts couldn't load";
         return '';
     }
 
@@ -182,6 +183,20 @@ const AnatomyLayersCore = (() => {
         return null;
     }
 
-    return {UNIDENTIFIED_TEXT, resolvePart, pickPart, matchStructure, partInfo, toggleStatus, fitDistance, distanceLimits, glowFor, materialLook, TISSUE, tissueLook, easeInOutCubic, contextAfterDisable, blockingSystem};
+    // ── Body sex. Female parts live in add-on files (<system>-female.glb) beside a system's layer; each carries
+    //    userData.sex 'female' and lists the male parts it replaces, which the viewer then tags 'male'. ──
+    const REPRODUCTIVE = {male: 'reproductive', female: 'reproductive-female'};
+    const FEMALE_ADDONS = ['urinary'];
+    // The add-on file for a layered system, or null (no add-on, or a lesson's or teacher's own model).
+    function femaleAddonUrl(system) {
+        const url = system && system.modelUrl, tail = `layers/${system && system.id}.glb`;
+        return FEMALE_ADDONS.includes(system && system.id) && typeof url === 'string' && url.endsWith(tail)
+            ? url.slice(0, -tail.length) + `layers/${system.id}-female.glb` : null;
+    }
+    const shownFor = (userData, sex) => !userData.sex || userData.sex === sex;
+    // The system list for one body: the other body's reproductive system is left out.
+    const bodySystems = (systems, sex) => systems.filter(s => s.id !== REPRODUCTIVE[sex === 'female' ? 'male' : 'female']);
+
+    return {REPRODUCTIVE, FEMALE_ADDONS, femaleAddonUrl, shownFor, bodySystems, UNIDENTIFIED_TEXT, resolvePart, pickPart, matchStructure, partInfo, toggleStatus, fitDistance, distanceLimits, glowFor, materialLook, TISSUE, tissueLook, easeInOutCubic, contextAfterDisable, blockingSystem};
 })();
 if (typeof module === 'object' && module.exports) module.exports = AnatomyLayersCore;

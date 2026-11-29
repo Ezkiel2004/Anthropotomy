@@ -89,6 +89,8 @@ test('toggleStatus reports model, loading and error states', () => {
     assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, null), '');
     assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, null, 'Male Reproductive System'), 'Turn off Male Reproductive System first');
     assert.equal(core.toggleStatus({modelUrl: ''}, null, 'Male Reproductive System'), 'No 3D model yet');
+    assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, {status: 'ready', addonStatus: 'error'}), "Female parts couldn't load");
+    assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, {status: 'error', addonStatus: 'error'}), "Couldn't load — select to retry");
 });
 
 test('blockingSystem keeps the male and female reproductive systems apart, both ways', () => {
@@ -203,4 +205,31 @@ test('the broad ligament is see-through, like the pleura', () => {
     const broad = core.tissueLook('reproductive-female', 'Broad ligament', 'Broad ligament of uterus (left)');
     assert.ok(broad.opacity > 0 && broad.opacity < 1);
     assert.equal(core.tissueLook('reproductive-female', 'Uterus', 'Uterus').opacity, undefined);
+});
+
+test('femaleAddonUrl points a layered system at its female add-on', () => {
+    assert.equal(core.femaleAddonUrl({id: 'urinary', modelUrl: '../system_model/layers/urinary.glb'}), '../system_model/layers/urinary-female.glb');
+    assert.equal(core.femaleAddonUrl({id: 'digestive', modelUrl: '../system_model/layers/digestive.glb'}), null);
+    assert.equal(core.femaleAddonUrl({id: 'urinary', modelUrl: '../uploads/models/kidney.glb'}), null, 'a lesson or uploaded model has no add-on');
+    assert.equal(core.femaleAddonUrl({id: 'urinary', modelUrl: null}), null);
+});
+
+test('shownFor shows untagged parts in both bodies and tagged parts in their own', () => {
+    assert.equal(core.shownFor({}, 'male'), true);
+    assert.equal(core.shownFor({}, 'female'), true);
+    assert.equal(core.shownFor({sex: 'female'}, 'male'), false);
+    assert.equal(core.shownFor({sex: 'female'}, 'female'), true);
+    assert.equal(core.shownFor({sex: 'male'}, 'female'), false);
+});
+
+test("bodySystems lists only the chosen body's reproductive system", () => {
+    const systems = ['skeletal', 'reproductive', 'reproductive-female', 'urinary'].map(id => ({id}));
+    assert.deepEqual(core.bodySystems(systems, 'male').map(s => s.id), ['skeletal', 'reproductive', 'urinary']);
+    assert.deepEqual(core.bodySystems(systems, 'female').map(s => s.id), ['skeletal', 'reproductive-female', 'urinary']);
+});
+
+test('pickPart never picks a hidden part', () => {
+    const hidden = Object.assign(node({part_id: 'za_urethra'}), {visible: false}), shown = node({part_id: 'fem_urethra'});
+    assert.equal(core.pickPart([{object: hidden}, {object: shown}], null), shown);
+    assert.equal(core.pickPart([{object: hidden}], 'za_urethra'), null, 'not even when it is the focused part');
 });
