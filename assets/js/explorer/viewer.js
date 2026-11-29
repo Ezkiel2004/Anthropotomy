@@ -24,6 +24,9 @@ export function init(canvas, {onPartClick, labelFor}) {
 export const ready = () => viewerReady;
 export const layerState = id => (viewerReady ? engine.layerState(id) : null);
 export const hasVisibleLayer = () => viewerReady && engine.hasVisibleLayer();
+// 'male' or 'female'. The female body loads each system's female add-on; switching back only changes what shows.
+export const setBodySex = sex => (viewerReady ? engine.setBodySex(sex) : Promise.resolve());
+export const bodySex = () => engine.bodySex;
 
 // Switching a layer off also frees its GPU resources. The off path is synchronous on purpose:
 // a click that switches the system back on right away must find the old layer already gone.
