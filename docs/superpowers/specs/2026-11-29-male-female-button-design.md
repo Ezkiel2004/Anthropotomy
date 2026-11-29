@@ -1,6 +1,9 @@
 # Male/Female button for the 3D explorer
 
 Date: 2026-11-29. Approved by the user in conversation on 2026-11-29 ("Looks right").
+Corrected while planning (2026-11-29): 10 male-body layer files stay unchanged (the earlier "12" counted wrong), the
+NIH organs come as three single files instead of the 78 MB archive, the breasts come from the breast model already
+downloaded, and the export helpers are loaded rather than moved.
 
 Replaces the explorer part of `2026-11-27-female-body-mode-design.md` (female mode following the Female Reproductive
 switch, female parts tagged inside the existing layer files). That design's other goals (ileum, caecum, the remaining
@@ -30,7 +33,8 @@ in female versions of only the parts that differ by sex.
    | Skeletal | `za_hip_bone_l`, `za_hip_bone_r`, `za_sacrum`, `za_coccyx` | female hip bones, sacrum and coccyx, **only if they pass the fit test below**; otherwise skipped and reported |
    | Digestive, respiratory, lymphatic, endocrine, nervous, muscular | nothing | nothing (same in both bodies) |
 
-3. Today's male view is unchanged, and the 12 existing files in `system_model/layers/` are byte-for-byte the same.
+3. Today's male view is unchanged. The 10 male-body layer files in `system_model/layers/` (every `.glb` except
+   `reproductive-female.glb`) and `clusters.json` are byte-for-byte the same; `manifest.json` only gains entries.
 
 ## Non-goals
 
@@ -42,12 +46,12 @@ in female versions of only the parts that differ by sex.
 
 ## Anti-goals (failure even if it technically works)
 
-- Any change to the male view or to the 12 existing layer files.
+- Any change to the male view or to the 10 male-body layer files.
 - A female part that floats, pokes through a bone, or leaves a visible gap where it meets a Z-Anatomy part.
 - A gap on screen while the female files load or if they fail: male parts are hidden only after their female
   replacements are in place.
-- A hidden part that can still be clicked, hovered, framed by the camera, listed in a study section or found by
-  search, or that comes back when the study tray closes.
+- A hidden part that can still be clicked, hovered, framed by the camera, or listed in a study section,
+  or that comes back when the study tray closes.
 - Female mode with every layer on drawing noticeably slower than Male mode.
 - A source whose licence is not CC BY, CC BY-SA or CC0, or a source left uncredited.
 
@@ -89,31 +93,38 @@ in female versions of only the parts that differ by sex.
 - The engine holds a body sex, `male` by default, and exposes `setBodySex(sex)`.
 - In Female mode, a switched-on system with an add-on (including one switched on later, or still loading when the
   body changed) loads it (once; it stays loaded) into the same layer root, so
-  its parts belong to that system for part cards, search, study sections and quizzes. Once it is in place, the parts
+  its parts belong to that system for part cards, study sections and quizzes. Once it is in place, the parts
   in `replaces` are hidden. Male mode hides the add-on's parts and shows the replaced ones again.
 - Switching bodies after the first load only changes visibility, so it is instant. Hidden parts are not drawn by
   three.js and are skipped by picking (measured: with every layer on, Female mode hides about 29,000 of 2.8 million
   triangles and adds about as many).
 - If an add-on fails to load, the male parts stay visible and the system's status line says the female parts could
   not load.
-- Hidden parts are skipped by picking, hover, camera framing, the study tray, study sections and search. The study
+- Hidden parts are skipped by picking, hover, camera framing, the study tray and study sections (the explorer has no
+  part search, so there is nothing to hide there). The study
   tray restores only the parts it hid itself. If the focused or hovered part becomes hidden, focus and hover clear.
 - Which parts show for a body sex is one pure function in `anatomy-layers-core.js`, with a unit test next to the
   existing ones in `tests/unit/`.
 
 ### Sources and fitting
 
-- **NIH HuBMAP Human Reference Atlas, Visible Human Female** (CC BY 4.0), `3d-vh-f-united.glb.7z` (78 MB) from
-  `github.com/hubmapconsortium/ccf-releases`, `v2.0/models`. Download needs the user's OK at that step. Used for: the
-  female pelvis (hip bones, sacrum, coccyx), urinary bladder, uterine arteries and veins, mammary glands (left and
-  right, glands and lactiferous ducts). Credit: Browne, Schlehlein, Herr, Quardokus, Bueckle, Börner, HuBMAP CCF 3D
-  Reference Object Library.
+- **NIH HuBMAP Human Reference Atlas, Visible Human Female** (CC BY 4.0), three single-organ files from
+  `cdn.humanatlas.io/digital-objects/ref-organ/` (about 20 MB in all, instead of the 78 MB whole-body archive):
+  `pelvis-female/v1.3` (1.6 MB), `urinary-bladder-female/v1.2` (0.77 MB), `blood-vasculature-female/v1.3` (17.9 MB).
+  Download needs the user's OK at that step. Used for: the female pelvis (hip bones, sacrum, coccyx), urinary bladder,
+  uterine arteries and veins. Credit: Browne, Schlehlein, Herr, Quardokus, Bueckle, Börner, HuBMAP CCF 3D Reference
+  Object Library.
+- **Human Female Breast Anatomy** (docjana, CC BY, already downloaded to `system_model/sources/breast/`): the mammary
+  glands and ducts, one breast mirrored for the other side. Chosen over the NIH glands (38 MB) because it includes its
+  own pectoral muscle, which is fitted onto Z-Anatomy's pectoralis major; the NIH glands have nothing in Z-Anatomy to
+  fit against.
 - **Bony Pelvis, Supply, Organs from MRI** (audreybyrd, CC BY, already downloaded to `system_model/sources/pelvis_mri/`):
   the female urethra, cut from its bladder.
 - **Ovarian arteries and veins:** the Z-Anatomy testicular vessels' path down to the pelvic brim, continued as a
   smooth tube of the same radius along the suspensory ligament to the ovary.
 - Parts are fitted with the similarity fit `tools/blender/export_female_reproductive.py` uses (onto the matching
-  Z-Anatomy structures, then pushed clear of bones), moved into a shared module. Each source gets
+  Z-Anatomy structures, then pushed clear of bones). The new export script loads those helpers from that file the way
+  it already loads `export_layers.py`, so no code moves. Each source gets
   `tools/blender/sources/<name>/README.md` (title, author, link, licence, what is used, what the export changes).
 - **Pelvis fit test.** The female pelvis is kept only if, with the skeletal, muscular, nervous and circulatory layers
   on, it meets the Z-Anatomy L5 vertebra, both femoral heads, the hip joint capsules, the sacro-iliac and pubic
@@ -123,8 +134,8 @@ in female versions of only the parts that differ by sex.
 ## Testing
 
 - Unit test for the pure "which parts show" function.
-- `git diff --stat` shows no change to the 12 existing layer files.
-- On localhost, each system in both bodies: female parts in place, no gaps, hidden parts not clickable, searchable
+- `git diff --stat` shows no change to the 10 male-body layer files or `clusters.json`.
+- On localhost, each system in both bodies: female parts in place, no gaps, hidden parts not clickable
   or listed; switching with every layer on; the reproductive switch swapping when the body changes.
 - With every layer on, turning the model in Male and in Female feels equally smooth (compare frame times).
 
