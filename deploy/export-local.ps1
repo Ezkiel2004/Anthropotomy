@@ -13,6 +13,9 @@ $database = if ($env:ANTHROPOTOMY_DB_NAME) { $env:ANTHROPOTOMY_DB_NAME } else { 
 $demo = & C:\xampp\mysql\bin\mysql.exe -u root -N -B -e "SELECT 1 FROM app_settings WHERE setting_key = 'demo_seed'" $database
 if ($LASTEXITCODE -ne 0) { throw 'Could not read the database. Is MySQL running in XAMPP?' }
 if ($demo) { throw 'Demo content is still in the database. Run php database/seed_demo.php --remove first.' }
+# So must the demo accounts: their passwords are printed in database/demo_users.sql, which anyone can read.
+$demoUsers = & C:\xampp\mysql\bin\mysql.exe -u root -N -B -e "SELECT username FROM users WHERE username IN ('demoteacher','demostudent') AND is_active = 1" $database
+if ($demoUsers) { throw "Demo accounts are still active: $($demoUsers -join ', '). Their passwords are public. Deactivate them (or rename them and set your own password) first." }
 
 New-Item -ItemType Directory -Force $out | Out-Null
 

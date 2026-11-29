@@ -1,3 +1,5 @@
+# No folder listings on any host: uploads/ relies on file names nobody can guess.
+Options -Indexes
 # Keep scripts, tests, private files and dot-folders (.git, .runtime) off the web.
 <IfModule mod_rewrite.c>
   RewriteEngine On

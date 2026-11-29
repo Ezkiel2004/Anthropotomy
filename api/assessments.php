@@ -202,6 +202,8 @@ if ($method === 'GET') {
         $a['my_best_score']    = $a['my_best_score'] !== null ? (float) $a['my_best_score'] : null;
         $a['my_passed']        = !empty($a['my_passed']);
         $a['my_status']        = $a['my_status'] ?? 'not_started';
+        // Attempt counts and the class average come from every student's scores: teachers only.
+        if ($user['role'] === 'student') unset($a['submission_count'], $a['avg_score']);
     }
 
     jsonSuccess($assessments);
