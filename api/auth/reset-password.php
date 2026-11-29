@@ -9,8 +9,7 @@ if (($body['action'] ?? '') === 'request') {
 }
 requireTeacher();
 $id = (int)requireField($body, 'student_id');
-$password = requireField($body, 'new_password');
-if (!is_string($password) || strlen($password) < 8) jsonError('Use a password with at least 8 characters.', 422);
+$password = checkPassword($body['new_password'] ?? null);
 $db = Database::getInstance();
 if (!$db->fetchOne("SELECT user_id FROM users WHERE user_id=? AND role='student'", [$id])) jsonError('Student not found.', 404);
 $db->query('UPDATE users SET password_hash=? WHERE user_id=?', [password_hash($password, PASSWORD_BCRYPT), $id]);

@@ -27,8 +27,18 @@ check((await guest('config.php')).data.system_count===1,'System count updates');
 const module=await teacher('modules.php','POST',{system_id:sid,title:'Test module',description:'Fixture',status:'published'});check(module.success,'Create module');const mid=module.data.module_id;
 const lesson=await teacher('lessons.php','POST',{module_id:mid,title:'Test lesson',lesson_type:'reading',content_text:'Database lesson body',status:'published'});check(lesson.success,'Create lesson');const lid=lesson.data.lesson_id;
 const draft=await teacher('lessons.php','POST',{module_id:mid,title:'Draft lesson',lesson_type:'reading',content_text:'Hidden content',status:'draft'});check(draft.success,'Create draft');
-const password='student-test-'+Date.now();const created=await teacher('students.php','POST',{username:'fixture-student',full_name:'Test Student',school_id:'TEST-STUDENT',section:'Rizal',school_year:'Test Year',password});check(created.success,'Create student with explicit profile');const uid=created.data.user_id;
+const password='student-test-'+Date.now();const created=await teacher('students.php','POST',{username:'fixture-student',full_name:'Test Student',school_id:'100000000001',section:'Rizal',school_year:'Test Year',password});check(created.success,'Create student with explicit profile');const uid=created.data.user_id;
 check((await student('auth/login.php','POST',{username:'fixture-student',password})).success,'Student login');
+// The sign-up rules also hold in Settings, teacher Add/Edit Student and teacher reset (spec 2026-11-29).
+check((await student('settings.php','PUT',{full_name:'=cmd'})).status===422,'Settings rejects a formula name');
+check((await student('settings.php','PUT',{email:'"a\\b"@example.com'})).status===422,'Settings rejects a quoted email');
+check((await student('settings.php','PUT',{current_password:password,new_password:'x'.repeat(73)})).status===422,'Settings rejects a 73-byte password');
+check((await student('settings.php')).data.profile.full_name==='Test Student','Rejected Settings changes leave the profile as it was');
+check((await teacher('students.php','POST',{username:'bad-lrn',full_name:'Bad Lrn',school_id:'12345',section:'Rizal',school_year:'Test Year',password:'long-enough-1'})).status===422,'Add Student needs a 12-digit LRN');
+check((await teacher('students.php','POST',{username:'short-pw',full_name:'Short Pw',school_id:'100000000099',section:'Rizal',school_year:'Test Year',password:'1234567'})).status===422,'Add Student needs 8+ characters');
+check((await teacher('students.php?id='+uid,'PUT',{full_name:'Juan "JJ" Cruz'})).status===422,'Edit Student rejects quotes');
+check((await teacher('auth/reset-password.php','POST',{action:'teacher_reset',student_id:uid,new_password:'x'.repeat(73)})).status===422,'Reset rejects a 73-byte password');
+check((await student('settings.php','PUT',{email:''})).success&&!(await student('settings.php')).data.profile.email,'A blank email in Settings clears it');
 check((await student('lessons.php?id='+draft.data.lesson_id)).status===403,'Draft content denied');
 check((await student('config.php','PUT',config)).status===403,'Student cannot edit school settings');
 check((await student('lessons.php?id='+lid)).data.content_text==='Database lesson body','Published lesson content');
@@ -298,9 +308,10 @@ check(!badgeList.some(b=>['Flawless','Explorer','Globetrotter'].includes(b.title
 // Ranking with real classmates: ties, the top-10 cut, students who are left out, and section isolation.
 // Every ranking round is an easy Germ Smash round, so its points equal its score.
 const wait=ms=>new Promise(done=>setTimeout(done,ms));
+let rankLrn=0;
 const addStudent=async(tag,section)=>{
   const pass='rank-test-'+Date.now()+'-'+tag,own=client();
-  const made=await teacher('students.php','POST',{username:'rank-'+tag,full_name:'Rank '+tag,school_id:'RK-'+tag,section,school_year:'Test Year',password:pass});
+  const made=await teacher('students.php','POST',{username:'rank-'+tag,full_name:'Rank '+tag,school_id:String(200000000000+(++rankLrn)),section,school_year:'Test Year',password:pass});
   check(made.success&&(await own('auth/login.php','POST',{username:'rank-'+tag,password:pass})).success,'Ranking fixture student: '+tag);
   return {name:'Rank '+tag,id:made.data.user_id,own,tag,points:0,rounds:0};
 };
@@ -339,7 +350,7 @@ check((await vet.own('games/leaderboard.php')).data.me.points===400,'The points 
 const tieLate=await addStudent('tielate','Rizal'); // created first, so it would win a tie decided by id alone
 const tieEarly=await addStudent('tieearly','Rizal');
 const fillers=[];
-for(const tag of ['f1','f2','f3','f4','f5','f6','f7','f8'])fillers.push(await addStudent(tag,'Rizal'));
+for(const tag of ['fa','fb','fc','fd','fe','ff','fg','fh'])fillers.push(await addStudent(tag,'Rizal'));
 const low=await addStudent('low','Rizal'),idle=await addStudent('idle','Rizal'),gone=await addStudent('gone','Rizal'),otherClass=await addStudent('bonifacio','Bonifacio');
 // The fillers land on both sides of the fixture student, who has 2100 points and a best score of 800.
 for(const [who,score] of fillers.map((who,i)=>[who,[3000,2700,2400,2160,2040,1800,1500,1200][i]]))await playFor(who,score);

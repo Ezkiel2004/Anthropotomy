@@ -139,20 +139,17 @@ if ($method === 'GET') {
 if ($method === 'POST') {
     $body = getJsonBody();
 
-    $username  = requireField($body, 'username', 'Username');
-    $fullName  = requireField($body, 'full_name', 'Full name');
-    $schoolId  = requireField($body, 'school_id', 'Student ID number');
+    $username  = checkUsername($body['username'] ?? null);
+    $fullName  = checkFullName($body['full_name'] ?? null);
+    $schoolId  = checkSchoolId($body['school_id'] ?? null);
     $section   = requireField($body, 'section', 'Section');
-    $password  = requireField($body, 'password', 'Password');
-    $email     = optionalField($body, 'email', null);
+    $password  = checkPassword($body['password'] ?? null);
+    $email     = checkEmail($body['email'] ?? null, false) ?: null;
     $grade     = GRADE_LEVEL;
     if (!in_array($section, SECTIONS, true)) jsonError('Choose one of the class sections.', 422);
     $guardian  = optionalField($body, 'guardian_name', null);
-    $contact   = optionalField($body, 'contact_no', null);
-
-    if (!is_string($password) || strlen($password) < 8) jsonError('Password must contain at least 8 characters.', 422);
+    $contact   = checkContactNo($body['contact_no'] ?? null, false) ?: null;
     $schoolYear = requireField($body, 'school_year', 'School year');
-    if ($email && !filter_var($email, FILTER_VALIDATE_EMAIL)) jsonError('Enter a valid email address.', 422);
 
     // Check unique username and student_id
     $exist = $db->fetchOne("SELECT user_id FROM users WHERE username = ?", [$username]);
@@ -204,13 +201,17 @@ if ($method === 'PUT') {
         jsonSuccess(null, 'Student status updated.');
     }
 
+    // Only values that change are checked, so an older record can still be edited as it is.
     $fullName = optionalField($body, 'full_name', $student['full_name']);
+    if ($fullName !== $student['full_name']) $fullName = checkFullName($fullName);
     $email    = optionalField($body, 'email', $student['email']);
+    if ($email !== $student['email']) $email = checkEmail($email, false) ?: null;
     $section  = optionalField($body, 'section', null);
     $grade    = null;
     if ($section !== null && !in_array($section, SECTIONS, true)) jsonError('Choose one of the class sections.', 422);
     $guardian = optionalField($body, 'guardian_name', null);
     $contact  = optionalField($body, 'contact_no', null);
+    if ($contact !== null) $contact = checkContactNo($contact, false);
 
     $db->query("UPDATE users SET full_name = ?, email = ? WHERE user_id = ?", [$fullName, $email, $id]);
 

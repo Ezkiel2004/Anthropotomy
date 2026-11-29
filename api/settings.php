@@ -59,6 +59,9 @@ if ($method === 'PUT') {
     $newPass  = optionalField($body, 'new_password');
 
     $currentUser = $db->fetchOne("SELECT * FROM users WHERE user_id = ?", [$user['user_id']]);
+    // Only values that change are checked, so an older profile can still be saved as it is.
+    if ($fullName !== null && $fullName !== $currentUser['full_name']) $fullName = checkFullName($fullName);
+    if ($email !== null && $email !== $currentUser['email']) $email = checkEmail($email, false);
 
     // Handle password change if requested
     if (!empty($newPass)) {
@@ -68,9 +71,7 @@ if ($method === 'PUT') {
         if (!password_verify($curPass, $currentUser['password_hash'])) {
             jsonError('Current password does not match.', 422);
         }
-        if (strlen($newPass) < 8) {
-            jsonError('New password must be at least 8 characters long.', 422);
-        }
+        $newPass = checkPassword($newPass);
 
         $newHash = password_hash($newPass, PASSWORD_BCRYPT, ['cost' => 12]);
         $db->query("UPDATE users SET password_hash = ? WHERE user_id = ?", [$newHash, $user['user_id']]);
