@@ -161,7 +161,11 @@
     "triangles": 8211
   },
   "reproductive-female": {
-    "bytes": 809764,
+    "breast_fit_mm": {
+      "left": 5.6,
+      "right": 5.6
+    },
+    "bytes": 1181580,
     "clearance": {
       "Coccyx": 0.0,
       "Hip bone.l": 0.0,
@@ -169,7 +173,7 @@
       "Sacrum": 0.0,
       "Urinary bladder": 0.018
     },
-    "described": 13,
+    "described": 15,
     "file": "reproductive-female.glb",
     "fit_median_mm": 5.2,
     "inside_before_settling": {
@@ -179,10 +183,10 @@
       "Sacrum": 0.001,
       "Urinary bladder": 0.018
     },
-    "parts": 15,
+    "parts": 17,
     "settle_max_mm": 26.5,
-    "source_triangles": 78244,
-    "triangles": 23464
+    "source_triangles": 344954,
+    "triangles": 103476
   },
   "respiratory": {
     "bytes": 232888,

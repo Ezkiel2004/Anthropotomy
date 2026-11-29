@@ -30,6 +30,9 @@ What the script does:
    part data the viewer reads and exports system_model/layers/reproductive-female.glb with the same settings as
    the other layers (welded, about 30% of the triangles kept, Draco-compressed) plus texture coordinates;
 6. deletes everything it imported and restores the selection. The .blend file is never saved.
+
+The layer also carries both mammary glands (mammary_glands), from "Human Female Breast Anatomy" by docjana
+(Sketchfab, CC BY 4.0; credits in tools/blender/sources/breast/README.md), saved in system_model/sources/breast/.
 """
 import math
 import os
@@ -70,6 +73,13 @@ PARTS = {
     "HymenalCaruncle_UrethralOrifice_": ("Labia minora", "Labia minora", "Mucosa", False),
 }
 UTERUS_VAGINA = "UterusVagina_"
+# "Human Female Breast Anatomy" by docjana (Sketchfab, CC BY 4.0; credits in tools/blender/sources/breast/README.md):
+# one breast with its pectoral muscle (group "Muscles"), glands ("Glands") and lactiferous ducts ("Ducts").
+BREAST_SOURCE = globals().get("BREAST_SOURCE") or os.path.normpath(os.path.join(HERE, "..", "..", "system_model", "sources", "breast", "scene.gltf"))
+PECTORAL = ("Clavicular head of pectoralis major muscle", "Sternocostal head of pectoralis major muscle")
+BREAST_DEPTH = 0.010  # metres the gland's back starts inside the pectoralis major before it is settled out onto it
+MAMMARY_TEXT = ("The mammary gland is the milk-producing gland of the breast. Its lobes of glandular tissue, set in fat, "
+                "drain through lactiferous ducts that open at the nipple.")
 # Source material -> (colour, normal map) size in pixels. The sources are 4096 px; the uterus, vagina, tubes and
 # ovaries share one texture, so it keeps more.
 TEXTURE_PX = {"Ovaries_M": (2048, 1024)}
@@ -328,6 +338,90 @@ def tissue_material(name, source, cache, images):
     return cache[name]
 
 
+def import_meshes(path, window):
+    """Imports a glTF file into the active collection and bakes its meshes. Returns {mesh object: its group's name}."""
+    before = set(bpy.data.objects)
+    if window:
+        with bpy.context.temp_override(window=window):
+            bpy.ops.import_scene.gltf(filepath=path)
+    else:
+        bpy.ops.import_scene.gltf(filepath=path)
+    bpy.context.view_layer.update()
+    meshes = [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
+    groups = {o: (o.parent.name if o.parent else "") for o in meshes}
+    for o in meshes:
+        bake(o)
+    return groups
+
+
+def mammary_glands(tools, collection, window, materials, images):
+    """Both mammary glands from BREAST_SOURCE, which models one breast with its pectoral muscle: the muscle is fitted
+    onto Z-Anatomy's pectoralis major of each side (as is or mirrored, whichever fits better) to size and turn the
+    glands and ducts, which become one part centred under Z-Anatomy's "Mammary region" patch with its back on the
+    muscle, then pushed forward clear of it. Returns (parts, {side: fit mm})."""
+    if not os.path.isfile(BREAST_SOURCE):
+        raise RuntimeError(f"Missing {BREAST_SOURCE}. Download the model first (see tools/blender/sources/breast/README.md).")
+    groups = import_meshes(BREAST_SOURCE, window)
+    of = lambda prefix: [o for o, g in groups.items() if g.startswith(prefix)]
+    muscle = np.vstack([np.array([v.co[:] for v in o.data.vertices]) for o in of("Muscles")])
+    muscle = muscle[::max(1, len(muscle) // 20000)]
+    mirror = Matrix.Scale(-1, 4, (1, 0, 0))
+    # The model faces +Y and Z-Anatomy faces -Y. A thin muscle sheet fits nearly as well back to front, so the model is
+    # turned round first; otherwise the glands can land behind the muscle.
+    turn = Matrix.Rotation(math.pi, 4, 'Z')
+    moved = lambda matrix, points: points @ np.array(matrix)[:3, :3].T + np.array(matrix)[:3, 3]
+    parts, fits = [], {}
+    for side, label in (("l", "left"), ("r", "right")):
+        pectoral = [bpy.data.objects[f"{n}.{side}"] for n in PECTORAL]
+        target = np.vstack([mesh_points(o) for o in pectoral])
+        solids = [(evaluated_tree(o), (lambda p: (p.min(0), p.max(0)))(mesh_points(o))) for o in pectoral]
+        tries = [(start, *fit_pelvis(moved(start, muscle), target)) for start in (turn, mirror @ turn)]
+        start, fit, residual = min(tries, key=lambda t: t[2])
+        flip = start is not turn
+        fits[label] = round(residual * 1000, 1)
+        bm, slots = bmesh.new(), []
+        for prefix, tissue in (("Glands", "Gland"), ("Ducts", "Duct")):
+            sources = of(prefix)
+            slots.append(tissue_material(tissue, sources[0].data.materials[0], materials, images))
+            for o in sources:
+                first = len(bm.faces)
+                bm.from_mesh(o.data)
+                bm.faces.ensure_lookup_table()
+                for i in range(first, len(bm.faces)):
+                    bm.faces[i].material_index = len(slots) - 1
+        bmesh.ops.transform(bm, matrix=fit @ start, verts=bm.verts)
+        if flip:
+            bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        # The fit gives size and turn; the place comes from Z-Anatomy's own "Mammary region" (a patch of body surface):
+        # the gland is centred under it with its back BREAST_DEPTH into the pectoralis major, and the settle below
+        # pushes that back out onto the muscle, so it rests on the chest wall.
+        region = mesh_points(bpy.data.objects[f"Mammary region.{side}"]).mean(0)
+        hits = [tree.ray_cast(Vector((region[0], -1.0, region[2])), Vector((0, 1, 0)))[0] for tree, _ in solids]
+        front = min(hit.y for hit in hits if hit is not None)
+        gland = np.array([v.co[:] for v in bm.verts])
+        shift = np.array([region[0] - gland[:, 0].mean(), front + BREAST_DEPTH - gland[:, 1].max(), region[2] - gland[:, 2].mean()])
+        bmesh.ops.translate(bm, vec=Vector(shift), verts=bm.verts)
+        if min(v.co.y for v in bm.verts) > target[:, 1].min():
+            raise RuntimeError(f"The {label} mammary gland does not reach in front of the pectoralis major: check the fit.")
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=SEAM_WELD)
+        name = f"Mammary gland ({label})"
+        mesh = bpy.data.meshes.new(name)
+        bm.to_mesh(mesh)
+        bm.free()
+        for material in slots:
+            mesh.materials.append(material)
+        part = bpy.data.objects.new(name, mesh)
+        collection.objects.link(part)
+        points = np.array([v.co[:] for v in mesh.vertices])
+        obstacles = {o.name: solid + ((0, -1, 0),) for o, solid in zip(pectoral, solids)}
+        mesh.vertices.foreach_set("co", settle(points, obstacles).ravel())
+        mesh.update()
+        text = tools["definition"]("Mammary gland") or MAMMARY_TEXT
+        tools["tag_part"](part, f"fem_mammary_gland_{side}", CODE, name, text, [o.name for o in of("Glands") + of("Ducts")])
+        parts.append(part)
+    return parts, fits
+
+
 def export(out_dir):
     tools = load_layer_tools()
     wm = bpy.context.window_manager
@@ -407,6 +501,9 @@ def export(out_dir):
             o.data.vertices.foreach_set("co", part.ravel())
             o.data.update()
 
+        breasts, breast_fit = mammary_glands(tools, temp_col, window, materials, images)
+        temps += breasts
+
         for o in temps:  # the textures use the first set of texture coordinates only
             while len(o.data.uv_layers) > 1:
                 o.data.uv_layers.remove(o.data.uv_layers[-1])
@@ -428,7 +525,8 @@ def export(out_dir):
 
     report = {"file": f"{CODE}.glb", "parts": len(temps), "source_triangles": source_tris, "fit_median_mm": round(residual * 1000, 1),
               "inside_before_settling": before_settle, "clearance": clearance, "settle_max_mm": round(float(moved.max()) * 1000, 1),
-              "triangles": tools["glb_triangles"](path), "bytes": os.path.getsize(path), "described": described}
+              "triangles": tools["glb_triangles"](path), "bytes": os.path.getsize(path), "described": described,
+              "breast_fit_mm": breast_fit}
     tools["write_manifest"](out_dir, {CODE: report})
     print(f"[layers] {CODE}: {report['parts']} parts, {report['triangles']:,} triangles, {report['bytes'] / 1024:.0f} KB")
     return report, parts
