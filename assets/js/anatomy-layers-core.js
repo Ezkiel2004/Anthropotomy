@@ -123,6 +123,7 @@ const AnatomyLayersCore = (() => {
         [/liver/, 'liver'], [/gallbladder|bile duct|cystic duct|hepatic duct/, 'gallbladder'], [/spleen/, 'spleen'],
         [/pancrea/, 'pancreas'], [/kidney/, 'kidney'], [/urinary bladder/, 'bladder'], [/thyroid/, 'thyroid'],
         [/suprarenal|adrenal/, 'adrenal'], [/thymus/, 'thymus'], [/hypophysis|pineal/, 'gland'],
+        [/uterine artery/, 'artery'], [/uterine vein/, 'vein'], // the female add-on's vessels, not the uterus itself
         [/uterine tubes?|fallopian/, 'tube'], [/broad ligament/, 'broadLigament'], [/cervix|cervical os/, 'cervix'],
         [/uter|cornua/, 'uterus'], [/\bovary\b/, 'ovary'], [/vagina/, 'vagina'],
         [/testis|epididymis/, 'testis'], [/corpus cavernosum|corpus spongiosum|glans|clitoris|bulb of vestibule/, 'erectile'],

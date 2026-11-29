@@ -222,3 +222,9 @@ test('pickPart never picks a hidden part', () => {
     assert.equal(core.pickPart([{object: hidden}, {object: shown}], null), shown);
     assert.equal(core.pickPart([{object: hidden}], 'za_urethra'), null, 'not even when it is the focused part');
 });
+
+test('uterine vessels look like vessels, not like the uterus', () => {
+    assert.deepEqual(core.tissueLook('circulatory', 'Artery', 'Uterine artery (left)'), core.TISSUE.artery);
+    assert.deepEqual(core.tissueLook('circulatory', 'Vein', 'Uterine vein (right)'), core.TISSUE.vein);
+    assert.deepEqual(core.tissueLook('reproductive-female', 'Uterus', 'Uterus'), core.TISSUE.uterus, 'the uterus itself is unchanged');
+});

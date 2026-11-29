@@ -88,6 +88,14 @@ await run(async () => { AnatomyViewer.disposeLayer('urinary'); await AnatomyView
 check(await run(() => AnatomyViewer.layerState('urinary').status === 'ready' && !shown('za_urethra') && shown('fem_urethra')),
     '9. A layer switched on in Female mode is female as soon as it is ready');
 
+// 10. Circulatory: the ovarian vessels replace the testicular ones.
+await run(async () => {
+    const C = {id: 'circulatory', name: 'Circulatory System', modelUrl: '../system_model/layers/circulatory.glb', femaleModelUrl: '../system_model/layers/circulatory-female.glb', structures: []};
+    await AnatomyViewer.setLayerVisible(C, true);
+});
+check(await run(() => { const p = AnatomyViewer.layerState('circulatory').parts; return !p.get('za_left_testicular_artery').visible && p.get('fem_ovarian_artery_l')?.visible === true; }),
+    '10. Female circulatory shows the ovarian artery instead of the testicular one');
+
 // 8. A missing add-on: the male parts stay and the status says why.
 const missing = await open({missingAddon: true});
 await missing.page.evaluate(async () => { await AnatomyViewer.setBodySex('female'); await AnatomyViewer.setLayerVisible(U, true); });

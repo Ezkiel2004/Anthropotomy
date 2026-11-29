@@ -18,6 +18,34 @@
     ],
     "triangles": 614877
   },
+  "circulatory-female": {
+    "bytes": 45032,
+    "described": 8,
+    "file": "circulatory-female.glb",
+    "fit_median_mm": 4.1,
+    "gaps_mm": {
+      "fem_ovarian_artery_l_ovary": 0.0,
+      "fem_ovarian_artery_r_ovary": 0.0,
+      "fem_ovarian_vein_l_ovary": 0.0,
+      "fem_ovarian_vein_r_ovary": 0.0,
+      "fem_uterine_artery_l_branch": 0.0,
+      "fem_uterine_artery_l_uterus": 0.0,
+      "fem_uterine_artery_r_branch": 0.0,
+      "fem_uterine_artery_r_uterus": 0.0,
+      "fem_uterine_vein_l_branch": 0.0,
+      "fem_uterine_vein_l_uterus": 0.0,
+      "fem_uterine_vein_r_branch": 0.0,
+      "fem_uterine_vein_r_uterus": 0.0
+    },
+    "inside": {
+      "Hip bone.l": 0.0,
+      "Hip bone.r": 0.0
+    },
+    "parts": 8,
+    "source_triangles": 23386,
+    "system": "circulatory",
+    "triangles": 7008
+  },
   "digestive": {
     "bytes": 324720,
     "described": 48,
