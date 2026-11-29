@@ -9,7 +9,7 @@ const AnatomyData = {
             id:row.system_code, system_id:row.system_id, name:row.system_name, isActive:row.is_active,
             icon:row.icon_emoji || '', color:row.color_hex, description:row.description || '',
             keyFacts:row.key_facts || {}, structures:row.structures || [],
-            modelUrl:row.model_url, source:row.source_text || ''
+            modelUrl:row.model_url, femaleModelUrl:row.female_model_url || null, source:row.source_text || ''
         }));
         return this.systems;
     },

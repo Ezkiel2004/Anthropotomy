@@ -87,18 +87,14 @@ test('toggleStatus reports model, loading and error states', () => {
     assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, {status: 'error'}), "Couldn't load — select to retry");
     assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, {status: 'ready'}), '');
     assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, null), '');
-    assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, null, 'Male Reproductive System'), 'Turn off Male Reproductive System first');
-    assert.equal(core.toggleStatus({modelUrl: ''}, null, 'Male Reproductive System'), 'No 3D model yet');
     assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, {status: 'ready', addonStatus: 'error'}), "Female parts couldn't load");
     assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, {status: 'error', addonStatus: 'error'}), "Couldn't load — select to retry");
 });
 
-test('blockingSystem keeps the male and female reproductive systems apart, both ways', () => {
-    assert.equal(core.blockingSystem('reproductive-female', ['skeletal', 'reproductive']), 'reproductive');
-    assert.equal(core.blockingSystem('reproductive', ['reproductive-female']), 'reproductive-female');
-    assert.equal(core.blockingSystem('reproductive-female', ['skeletal', 'urinary']), null);
-    assert.equal(core.blockingSystem('skeletal', ['reproductive', 'reproductive-female']), null, 'other systems are never blocked');
+test('the Male | Female button replaced the rule that kept one reproductive system off', () => {
+    assert.equal(core.blockingSystem, undefined);
 });
+
 
 test('fitDistance frames a sphere inside the narrower field of view', () => {
     const d = core.fitDistance(1, 40, 1, 1);
@@ -205,13 +201,6 @@ test('the broad ligament is see-through, like the pleura', () => {
     const broad = core.tissueLook('reproductive-female', 'Broad ligament', 'Broad ligament of uterus (left)');
     assert.ok(broad.opacity > 0 && broad.opacity < 1);
     assert.equal(core.tissueLook('reproductive-female', 'Uterus', 'Uterus').opacity, undefined);
-});
-
-test('femaleAddonUrl points a layered system at its female add-on', () => {
-    assert.equal(core.femaleAddonUrl({id: 'urinary', modelUrl: '../system_model/layers/urinary.glb'}), '../system_model/layers/urinary-female.glb');
-    assert.equal(core.femaleAddonUrl({id: 'digestive', modelUrl: '../system_model/layers/digestive.glb'}), null);
-    assert.equal(core.femaleAddonUrl({id: 'urinary', modelUrl: '../uploads/models/kidney.glb'}), null, 'a lesson or uploaded model has no add-on');
-    assert.equal(core.femaleAddonUrl({id: 'urinary', modelUrl: null}), null);
 });
 
 test('shownFor shows untagged parts in both bodies and tagged parts in their own', () => {

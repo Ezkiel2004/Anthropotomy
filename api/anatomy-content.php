@@ -7,9 +7,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($user['role'] === 'student') $_SESSION['exploration_checkpoint'] = time();
     $where = $user['role'] === 'student' ? 'WHERE bs.is_active = 1' : '';
     $rows = $db->fetchAll("SELECT bs.*, ac.model_url, ac.key_facts, ac.structures, ac.source_text FROM body_systems bs LEFT JOIN anatomy_content ac ON ac.system_id = bs.system_id $where ORDER BY bs.sort_order, bs.system_id");
+    $codes = array_column($db->fetchAll('SELECT system_code FROM body_systems'), 'system_code');
     foreach ($rows as &$row) {
         $row['system_id'] = (int)$row['system_id'];
         $row['is_active'] = (bool)$row['is_active'];
+        // The layer's female add-on (urinary.glb -> urinary-female.glb) when one has been exported. A file that is
+        // another system's own layer (reproductive-female.glb) is not an add-on.
+        $layer = '../system_model/layers/' . $row['system_code'];
+        $female = $row['model_url'] === "$layer.glb" && !in_array($row['system_code'] . '-female', $codes, true)
+            && is_file(__DIR__ . '/../system_model/layers/' . $row['system_code'] . '-female.glb');
+        $row['female_model_url'] = $female ? versionedMediaUrl("$layer-female.glb") : null;
         $row['model_url'] = versionedMediaUrl($row['model_url']);
         $row['key_facts'] = json_decode($row['key_facts'] ?? '{}', true) ?: new stdClass();
         $row['structures'] = json_decode($row['structures'] ?? '[]', true) ?: [];

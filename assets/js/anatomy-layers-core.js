@@ -47,10 +47,8 @@ const AnatomyLayersCore = (() => {
         };
     }
 
-    // blockerName: the switched-on system that keeps this one off (see blockingSystem), if any.
-    function toggleStatus(system, state, blockerName) {
+    function toggleStatus(system, state) {
         if (!system.modelUrl) return 'No 3D model yet';
-        if (blockerName) return `Turn off ${blockerName} first`;
         if (!state) return '';
         if (state.status === 'loading') return state.progress == null ? 'Loading…' : `Loading ${state.progress}%`;
         if (state.status === 'error') return "Couldn't load — select to retry";
@@ -171,32 +169,13 @@ const AnatomyLayersCore = (() => {
         return remaining.length ? remaining[remaining.length - 1] : current;
     }
 
-    // Systems that are never shown together: the male and female reproductive layers fill the same pelvis.
-    const EXCLUSIVE = [['reproductive', 'reproductive-female']];
-    // The switched-on system that keeps systemId from being switched on, or null.
-    function blockingSystem(systemId, enabledIds) {
-        for (const group of EXCLUSIVE) {
-            if (!group.includes(systemId)) continue;
-            const other = group.find(id => id !== systemId && enabledIds.includes(id));
-            if (other) return other;
-        }
-        return null;
-    }
-
-    // ── Body sex. Female parts live in add-on files (<system>-female.glb) beside a system's layer; each carries
-    //    userData.sex 'female' and lists the male parts it replaces, which the viewer then tags 'male'. ──
+    // ── Body sex. Female parts live in add-on files (<system>-female.glb, the system's femaleModelUrl) beside its
+    //    layer; each carries userData.sex 'female' and lists the male parts it replaces, which the viewer tags 'male'. ──
     const REPRODUCTIVE = {male: 'reproductive', female: 'reproductive-female'};
-    const FEMALE_ADDONS = ['urinary'];
-    // The add-on file for a layered system, or null (no add-on, or a lesson's or teacher's own model).
-    function femaleAddonUrl(system) {
-        const url = system && system.modelUrl, tail = `layers/${system && system.id}.glb`;
-        return FEMALE_ADDONS.includes(system && system.id) && typeof url === 'string' && url.endsWith(tail)
-            ? url.slice(0, -tail.length) + `layers/${system.id}-female.glb` : null;
-    }
     const shownFor = (userData, sex) => !userData.sex || userData.sex === sex;
     // The system list for one body: the other body's reproductive system is left out.
     const bodySystems = (systems, sex) => systems.filter(s => s.id !== REPRODUCTIVE[sex === 'female' ? 'male' : 'female']);
 
-    return {REPRODUCTIVE, FEMALE_ADDONS, femaleAddonUrl, shownFor, bodySystems, UNIDENTIFIED_TEXT, resolvePart, pickPart, matchStructure, partInfo, toggleStatus, fitDistance, distanceLimits, glowFor, materialLook, TISSUE, tissueLook, easeInOutCubic, contextAfterDisable, blockingSystem};
+    return {REPRODUCTIVE, shownFor, bodySystems, UNIDENTIFIED_TEXT, resolvePart, pickPart, matchStructure, partInfo, toggleStatus, fitDistance, distanceLimits, glowFor, materialLook, TISSUE, tissueLook, easeInOutCubic, contextAfterDisable};
 })();
 if (typeof module === 'object' && module.exports) module.exports = AnatomyLayersCore;

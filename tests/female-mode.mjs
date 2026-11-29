@@ -22,7 +22,7 @@ async function open({missingAddon = false} = {}) {
     await page.goto(base + 'tests/layers-harness.html');
     await page.waitForFunction(() => typeof AnatomyViewer !== 'undefined' && AnatomyViewer.renderer); // a top-level const, not a window property
     await page.evaluate(() => {
-        window.U = {id: 'urinary', name: 'Urinary System', modelUrl: '../system_model/layers/urinary.glb', structures: []};
+        window.U = {id: 'urinary', name: 'Urinary System', modelUrl: '../system_model/layers/urinary.glb', femaleModelUrl: '../system_model/layers/urinary-female.glb', structures: []};
         window.part = id => AnatomyViewer.layerState('urinary')?.parts.get(id);
         window.shown = id => Boolean(part(id)?.visible);
         // The part picked at the screen point of a part's centre (hidden parts keep their geometry).

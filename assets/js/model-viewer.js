@@ -214,7 +214,7 @@ const AnatomyViewer = {
     },
     // Downloads a layer's add-on once. It joins the layer now, or when the layer arrives (adoptLayer). Never rejects.
     loadAddon(layer) {
-        const url = AnatomyLayersCore.femaleAddonUrl(layer.system);
+        const url = layer.system && layer.system.femaleModelUrl;
         if (!url || layer.addon) return Promise.resolve();
         if (!layer.addonLoading) {
             layer.addonStatus = 'loading';

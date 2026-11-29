@@ -17,7 +17,7 @@
   <script src="../assets/vendor/three/GLTFLoader.js"></script>
   <script src="../assets/vendor/three/DRACOLoader.js"></script>
   <link rel="stylesheet" href="../assets/css/student-portal.css?v=20261019-acct1"/>
-  <link rel="stylesheet" href="../assets/css/explorer.css?v=20261118-lite1"/>
+  <link rel="stylesheet" href="../assets/css/explorer.css?v=20261129-body1"/>
   <link rel="stylesheet" href="../assets/css/stage-portal.css?v=20261112-title1"/>
   <link rel="stylesheet" href="../assets/css/minimal-portal.css?v=20261112-expl1"/>
 </head>
@@ -67,6 +67,10 @@
         <button type="button" class="systems-menu__toggle" id="systemsToggle" aria-expanded="true" aria-controls="systemChips">
           <span>Body systems</span><span class="systems-menu__count" id="systemsCount"></span><span class="systems-menu__chevron" aria-hidden="true"></span>
         </button>
+        <div class="body-sex" role="group" aria-label="Body">
+          <button type="button" class="body-sex__btn" data-sex="male" aria-pressed="true">Male</button>
+          <button type="button" class="body-sex__btn" data-sex="female" aria-pressed="false">Female</button>
+        </div>
         <div class="systems-menu__body">
           <div class="systems-menu__list" id="systemChips" role="group" aria-label="Body systems">Loading…</div>
         </div>
@@ -102,9 +106,9 @@
 <script src="../assets/js/content-format.js?v=20261128-repro1"></script>
 <script src="../assets/js/student-portal.js?v=20261112-files1"></script>
 <script src="../assets/js/anatomy.js"></script>
-<script src="../assets/js/anatomy-layers-core.js?v=20261022-exclusive1"></script>
-<script src="../assets/js/model-viewer.js?v=20261118-lite1"></script>
-<script type="module" src="../assets/js/explorer/main.js?v=20261127-rectum1"></script>
+<script src="../assets/js/anatomy-layers-core.js?v=20261129-body1"></script>
+<script src="../assets/js/model-viewer.js?v=20261129-body1"></script>
+<script type="module" src="../assets/js/explorer/main.js?v=20261129-body1"></script>
 <script src="../assets/js/site-config.js"></script>
 </body>
 </html>

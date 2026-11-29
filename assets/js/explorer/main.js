@@ -3,7 +3,7 @@
 // shows the viewer's state overlay, records student exploration analytics, and connects the viewer
 // (viewer.js) to the info panel (panel.js). Relies on the classic-script globals AnatomyData,
 // AnatomyLayersCore, AnatomyViewer, API_BASE and Auth that the page loads before this module.
-import * as viewer from './viewer.js?v=20261102-tray1';
+import * as viewer from './viewer.js?v=20261129-body1';
 import {initPanel, setOpen, isOpen, togglePanel, renderHeader, renderPanel, renderSelection, renderClusters} from './panel.js?v=20261102-tray2';
 import {icon} from './icons.js';
 import {mergeSystem} from './data.js';
@@ -216,7 +216,7 @@ async function pickCluster(cluster) {
     const layer = viewer.layerState(system.id);
     if (layer?.status !== 'ready') { announce(`Wait for the ${system.name} to finish loading.`); return; }
     // One copy per structure, in the cluster's own order: a left and right pair shows once, without its side.
-    const all = [...layer.parts.values()], parts = [], names = [];
+    const all = [...layer.parts.values()].filter(p => AnatomyLayersCore.shownFor(p.userData, viewer.bodySex())), parts = [], names = [];
     for (const entry of cluster.parts) {
         for (const part of all.filter(p => inCluster(entry, p.userData.name))) {
             const name = part.userData.name.replace(/ \((left|right)\)$/, '');
@@ -296,19 +296,11 @@ function createChip(system) {
     button.addEventListener('click', () => toggleSystem(system));
     return button;
 }
-// The switched-on system that keeps this one off (the male and female reproductive systems), or null.
-function blockerOf(system) {
-    if (enabledOrder.includes(system.id)) return null;
-    return AnatomyData.getSystem(AnatomyLayersCore.blockingSystem(system.id, enabledOrder)) || null;
-}
 function renderChip(system) {
     const button = chipBox.querySelector(`[data-system="${CSS.escape(system.id)}"]`);
     if (!button) return;
-    const blocker = blockerOf(system);
     button.setAttribute('aria-checked', String(enabledOrder.includes(system.id)));
-    // aria-disabled rather than disabled: the chip stays focusable and its status says why it is off.
-    if (blocker) button.setAttribute('aria-disabled', 'true'); else button.removeAttribute('aria-disabled');
-    button.querySelector('.system-chip__status').textContent = AnatomyLayersCore.toggleStatus(system, viewer.layerState(system.id), blocker?.name);
+    button.querySelector('.system-chip__status').textContent = AnatomyLayersCore.toggleStatus(system, viewer.layerState(system.id));
 }
 function renderAll() {
     AnatomyData.systems.forEach(renderChip);
@@ -329,8 +321,6 @@ function disableSystem(id) {
 async function toggleSystem(system) {
     if (!viewerReady || !system.modelUrl) { await setContext(system); return; }
     if (enabledOrder.includes(system.id)) { disableSystem(system.id); renderAll(); return; }
-    const blocker = blockerOf(system);
-    if (blocker) { announce(`Turn off the ${blocker.name} to show the ${system.name}.`); return; }
     enabledOrder.push(system.id);
     setContext(system);
     renderAll();
@@ -355,6 +345,32 @@ async function toggleSystem(system) {
     }
     renderAll();
 }
+
+// ── Body: Male shows today's model. Female swaps in each system's female parts (viewer.setBodySex) and lists the
+//    Female Reproductive System in place of the male one; a reproductive system that was on stays on, swapped. ──
+let bodySex = 'male';
+const bodyButtons = [...document.querySelectorAll('.body-sex__btn')];
+function renderBodyButtons() { bodyButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sex === bodySex))); }
+function renderChipList() { chipBox.replaceChildren(...AnatomyLayersCore.bodySystems(AnatomyData.systems, bodySex).map(createChip)); }
+async function setBody(sex) {
+    if (sex === bodySex || !merged.size) return;
+    bodySex = sex;
+    renderBodyButtons();
+    if (viewer.focusedPart()) exitFocus(); // a focused part or section may belong to the other body
+    const {REPRODUCTIVE} = AnatomyLayersCore, other = REPRODUCTIVE[sex === 'female' ? 'male' : 'female'];
+    const target = AnatomyData.getSystem(REPRODUCTIVE[sex]); // null when the student preview hides it
+    const wasOn = enabledOrder.includes(other);
+    if (wasOn) disableSystem(other);
+    renderChipList();
+    const swapping = viewer.setBodySex(sex);
+    if (wasOn && target) await toggleSystem(target);
+    else if (contextSystem?.id === other && target) await setContext(target);
+    announce(`Showing the ${sex} body.`);
+    renderAll();
+    await swapping;
+    renderAll();
+}
+bodyButtons.forEach(button => button.addEventListener('click', () => setBody(button.dataset.sex)));
 
 // ── Analytics timers (students only) ──
 if (!teacherExplorer) {
@@ -404,11 +420,15 @@ updateStage();
             const result = await response.json();
             if (result.success && /\.glb$/i.test(result.data.media_url || '')) {
                 const system = AnatomyData.getSystem(result.data.system_code);
-                if (system) { system.modelUrl = result.data.media_url; system.name = result.data.title; }
+                if (system) { system.modelUrl = result.data.media_url; system.femaleModelUrl = null; system.name = result.data.title; }
             }
         }
         merged = new Map(systems.map(s => [s.id, mergeSystem(s)]));
-        chipBox.replaceChildren(...systems.map(createChip));
+        // A link to the female reproductive system opens the female body.
+        bodySex = params.get('system') === AnatomyLayersCore.REPRODUCTIVE.female ? 'female' : 'male';
+        await viewer.setBodySex(bodySex);
+        renderBodyButtons();
+        renderChipList();
         stageMessage = '';
         const first = AnatomyData.getSystem(params.get('system')) || systems.find(s => s.modelUrl) || systems[0];
         await toggleSystem(first);
