@@ -36,6 +36,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(globals().get("__file__") or "")
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -390,7 +391,80 @@ def build_circulatory(collection, view_layer, inspect):
     return parts, report
 
 
-BUILDERS = {"urinary": build_urinary, "circulatory": build_circulatory}
+# Female pelvis: (part id, name, NIH meshes joined into it, replaced Z-Anatomy object). The NIH spongy bone lies inside
+# the compact bone, so only the compact bone is used.
+PELVIS = (
+    ("fem_hip_bone_l", "Hip bone (left)", ("VH_F_ilium_compact_bone_L", "VH_F_ischium_compact_bone_L", "VH_F_pubis_compact_bone_L"), "Hip bone.l"),
+    ("fem_hip_bone_r", "Hip bone (right)", ("VH_F_ilium_compact_bone_R", "VH_F_ischium_compact_bone_R", "VH_F_pubis_compact_bone_R"), "Hip bone.r"),
+    ("fem_sacrum", "Sacrum", ("VH_F_sacrum",), "Sacrum"),
+    ("fem_coccyx", "Coccyx", ("VH_F_coccyx",), "Coccyx"),
+)
+CONTACT = 0.001  # metres; a Z-Anatomy part with a vertex this close to the male pelvis touches it
+CONTACT_SYSTEMS = ("skeletal", "muscular", "nervous", "circulatory")
+
+
+def combined_tree(objects):
+    """One BVH tree over the world surfaces of objects."""
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    verts, polys = [], []
+    for o in objects:
+        evaluated = o.evaluated_get(depsgraph)
+        mesh = evaluated.to_mesh()
+        base = len(verts)
+        verts += [o.matrix_world @ v.co for v in mesh.vertices]
+        polys += [[base + i for i in p.vertices] for p in mesh.polygons]
+        evaluated.to_mesh_clear()
+    return BVHTree.FromPolygons(verts, polys)
+
+
+def pelvis_fit(female_parts, view_layer):
+    """Measures how the female pelvis meets every Z-Anatomy part that touches the male one: for each such part, the
+    95th percentile distance from its touching vertices to the female pelvis surface, and the share of its vertices
+    inside the female pelvis. Returns ({part: p95 mm}, {part: inside share})."""
+    male = [bpy.data.objects[n] for *_, n in PELVIS]
+    parts = [o for code in CONTACT_SYSTEMS for o in tools["system_parts"](code) if o not in male]
+    restore = tools["reveal"](parts, view_layer, {c for code in CONTACT_SYSTEMS for c in tools["SYSTEMS"][code][1]})
+    try:
+        view_layer.update()
+        male_pts = np.vstack([female["mesh_points"](o) for o in male])
+        low, high = male_pts.min(0) - CONTACT, male_pts.max(0) + CONTACT
+        male_tree, female_tree = combined_tree(male), combined_tree(female_parts)
+        female_pts = np.vstack([vertices(o) for o in female_parts])
+        female_solid = (female_tree, (female_pts.min(0), female_pts.max(0)))
+        gaps, inside = {}, {}
+        for o in parts:
+            corners = np.array([o.matrix_world @ Vector(c) for c in o.bound_box])
+            if (corners.max(0) < low).any() or (corners.min(0) > high).any():
+                continue
+            pts = female["mesh_points"](o)
+            near = pts[((pts >= low) & (pts <= high)).all(1)]
+            touching = [p for p in near if male_tree.find_nearest(Vector(p), CONTACT)[0] is not None]
+            if not touching:
+                continue
+            distances = [female_tree.find_nearest(Vector(p))[3] for p in touching]
+            gaps[o.name] = round(float(np.percentile(distances, 95)) * 1000, 2)
+            inside[o.name] = round(female["inside_share"](pts[::3], female_solid), 3)
+        return gaps, inside
+    finally:
+        restore()
+
+
+def build_skeletal(collection, view_layer, inspect):
+    pelvis, _, residual = fit_hra(collection, view_layer)
+    parts = []
+    for pid, name, meshes, replaced in PELVIS:
+        obj = join_meshes([o for o in pelvis if o.name.startswith(meshes)], pid, collection)
+        obj.data.materials.append(material_of(replaced))
+        tag_female(obj, pid, "skeletal", name, [f"za_{replaced.lower().replace(' ', '_').replace('.', '_')}"])
+        parts.append(obj)
+    gaps, inside = pelvis_fit(parts, view_layer)
+    worst = sorted(gaps.items(), key=lambda item: -item[1])[:10]
+    print("[female] pelvis fit, worst contacts (p95 mm):", worst)
+    print("[female] pelvis fit, most inside:", sorted(inside.items(), key=lambda item: -item[1])[:10])
+    return parts, {"fit_median_mm": round(residual * 1000, 1), "contacts": len(gaps), "gaps_mm": gaps, "inside": inside}
+
+
+BUILDERS = {"urinary": build_urinary, "circulatory": build_circulatory, "skeletal": build_skeletal}
 
 
 def check(report):

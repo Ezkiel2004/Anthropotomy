@@ -22,3 +22,24 @@ Git), from `https://cdn.humanatlas.io/digital-objects/ref-organ/`:
 | `3d-vh-f-pelvis.glb` | `pelvis-female/v1.3/assets/` | 1.6 MB | fitting the NIH organs into the Z-Anatomy pelvis; the female pelvis |
 | `3d-vh-f-urinary-bladder.glb` | `urinary-bladder-female/v1.2/assets/` | 0.8 MB | not used (the urinary add-on takes the MRI model's bladder, which comes joined to its urethra) |
 | `3d-vh-f-blood-vasculature.glb` | `blood-vasculature-female/v1.3/assets/` | 17.9 MB | the uterine arteries and veins |
+
+## Pelvis fit test, 2026-11-29: failed, pelvis skipped
+
+`export_female_addons.py` (system `skeletal`) fits the NIH female hip bones, sacrum and coccyx onto Z-Anatomy's male
+pelvis (iterative closest points with one scale; median residual 4.1 mm) and keeps them only if every Z-Anatomy part
+that touches the male pelvis (195 bones, joints, ligaments, muscles, nerves and vessels within 1 mm of it) lies within
+1.5 mm of the female pelvis (95th percentile of its touching vertices) with no more than 2% of it inside. It failed,
+so no `skeletal-female.glb` was written and the skeletal layer is the same in both bodies.
+
+| Where the female pelvis misses | 95th percentile gap |
+|---|---|
+| Femur (left / right), at the hip joint | 7.4 / 6.1 mm |
+| Vertebra L5 | 14.3 mm |
+| Pubic symphysis | 16.5 mm |
+| Sacrospinous and sacrotuberous ligaments | 24 to 26 mm |
+| Iliolumbar ligaments | 25 to 26 mm |
+| Gluteus maximus, iliococcygeus, coccygeus | 30 to 35 mm |
+
+Up to 37% of some nerves and sacro-iliac ligaments would lie inside the female bones. A woman's pelvis is wider and
+shallower than the man's that Z-Anatomy's muscles, ligaments and spine were built around, so swapping only the bones
+leaves visible gaps; it would need the surrounding female muscles and ligaments too, which no open model provides.
