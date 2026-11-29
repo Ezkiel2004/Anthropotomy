@@ -66,6 +66,16 @@ async function request(path, body) {
     return result;
 }
 function destination(role) { return `${APP_BASE}/${['teacher','admin'].includes(role) ? 'teacher' : 'student'}/dashboard.html`; }
+// Sign-in result pop-up: success opens the dashboard a moment later; a failure waits for OK.
+function loginResult(ok, message) {
+    byId('loginResultIcon').setAttribute('href', 'assets/icons/interface.svg?v=20261112-icons5#' + (ok ? 'check-circle' : 'warning-circle'));
+    byId('loginResultHeading').textContent = ok ? 'Signed in' : 'Sign-in failed';
+    byId('loginResultText').textContent = message;
+    byId('loginResultText').className = 'notice ' + (ok ? 'success' : 'error');
+    byId('loginResultOk').hidden = ok;
+    if (!byId('loginResult').open) byId('loginResult').showModal();
+    if (!ok) byId('loginResultOk').focus();
+}
 async function handleLogin(event) {
     event?.preventDefault();
     if (byId('loginBtn').disabled || !validate(byId('loginForm'))) return;
@@ -80,10 +90,10 @@ async function handleLogin(event) {
             if (byId('rememberMe').checked) localStorage.setItem('anthropotomy_remember', username);
             else localStorage.removeItem('anthropotomy_remember');
         } catch (_) { /* The server session remains authoritative when browser storage is unavailable. */ }
-        notice('loginSuccess', `Welcome, ${result.data.full_name}! Opening your dashboard…`);
-        location.assign(destination(result.data.role));
+        loginResult(true, `Welcome, ${result.data.full_name}! Opening your dashboard…`);
+        setTimeout(() => location.assign(destination(result.data.role)), 1200);
     } catch (error) {
-        notice('loginError', error instanceof TypeError || error instanceof SyntaxError ? 'We couldn’t connect. Please try again in a moment.' : error.message, true);
+        loginResult(false, error instanceof TypeError || error instanceof SyntaxError ? 'We couldn’t connect. Please try again in a moment.' : error.message);
         restoreLabel(button);
     }
 }
@@ -152,6 +162,8 @@ function switchView(focus = true) {
     if (focus) byId(register ? 'registerView' : 'loginView').querySelector('h1').focus({preventScroll:true});
 }
 byId('loginForm').addEventListener('submit', handleLogin);
+byId('loginResultOk').addEventListener('click', () => byId('loginResult').close());
+byId('loginResult').addEventListener('close', () => byId('password').focus());
 byId('registerForm').addEventListener('submit', handleRegister);
 byId('regNext').addEventListener('click', () => { if (validate(byId('regStep1'))) showStep(2); });
 byId('regBack').addEventListener('click', () => showStep(1));

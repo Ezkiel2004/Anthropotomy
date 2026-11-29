@@ -115,7 +115,12 @@
     <p class="au-lead">Your account details and learning activity are stored in this system so your teachers can manage your profile and monitor academic progress. Contact your teacher to request corrections or help with your account.</p>
     <button type="button" class="au-btn au-btn--quiet dialog-close">Close</button>
   </dialog>
-  <script src="assets/js/login.js?v=20261129-validation2"></script>
+  <dialog id="loginResult" class="au-sheet" aria-labelledby="loginResultTitle">
+    <div class="au-sheet-head"><h2 id="loginResultTitle" class="au-sheet-title"><svg viewBox="0 0 256 256" width="28" height="28" aria-hidden="true" focusable="false"><use id="loginResultIcon" href="assets/icons/interface.svg?v=20261112-icons5#check-circle"/></svg> <span id="loginResultHeading">Signed in</span></h2></div>
+    <p id="loginResultText" class="notice success" role="status"></p>
+    <button type="button" class="au-btn" id="loginResultOk" hidden>OK</button>
+  </dialog>
+  <script src="assets/js/login.js?v=20261129-popup1"></script>
   <script src="assets/js/site-config.js"></script>
 </body>
 </html>
