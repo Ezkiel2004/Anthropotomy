@@ -24,7 +24,7 @@ for (const [code, entry] of Object.entries(manifest)) {
     assert.ok(nodes.some(n => n.extras?.anatomy_schema === '1.0'), `${code}: root carries the layered-model marker`);
     const parts = nodes.filter(n => n.extras?.anatomy_role === 'part');
     assert.equal(parts.length, entry.parts, `${code}: every exported part is present`);
-    assert.ok(parts.every(n => n.extras.system_id === code), `${code}: parts belong only to this system`);
+    assert.ok(parts.every(n => n.extras.system_id === (entry.system || code)), `${code}: parts belong only to ${entry.system || code}`); // an add-on (urinary-female) names its system
     assert.equal(new Set(parts.map(n => n.extras.part_id)).size, parts.length, `${code}: part IDs are unique`);
     assert.ok(parts.every(n => typeof n.extras.name === 'string' && n.extras.name && 'description' in n.extras && 'function' in n.extras && 'identity_status' in n.extras), `${code}: parts carry name, description, function and identity status`);
     assert.ok(parts.every(n => Array.isArray(n.extras.systems)), `${code}: systems is a list`);

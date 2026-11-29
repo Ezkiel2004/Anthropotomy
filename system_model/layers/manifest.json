@@ -212,5 +212,29 @@
       0.004
     ],
     "triangles": 7513
+  },
+  "urinary-female": {
+    "bytes": 327488,
+    "described": 2,
+    "file": "urinary-female.glb",
+    "fit_median_mm": 4.8,
+    "gaps_mm": {
+      "ureter_l": 0.0,
+      "ureter_r": 0.0,
+      "urethra_to_vulva": 0.0
+    },
+    "inside": {
+      "Hip bone.l": 0.0,
+      "Hip bone.r": 0.0,
+      "Pubic symphysis": 0.0,
+      "Uterus": 0.005,
+      "Vagina": 0.001
+    },
+    "neck_height_m": 0.8304,
+    "parts": 2,
+    "settle_max_mm": 27.5,
+    "source_triangles": 74508,
+    "system": "urinary",
+    "triangles": 22350
   }
 }
