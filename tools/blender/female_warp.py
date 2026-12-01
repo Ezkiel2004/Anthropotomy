@@ -7,8 +7,8 @@ Two shapes guide it, both fitted onto Z-Anatomy first:
   tools/blender/sources/hra_vh_female/README.md).
 
 Every part (bones, muscles, vessels, nerves, organs) moves with the same warp, so parts that touch keep touching. The
-head is held where it is (its bones are anchors), and the hands, feet and the model's breasts guide nothing: they follow
-the arms and legs (LEFT_OUT, BREAST_GAP).
+head takes the model's shape too. The hands, feet and the model's breasts guide nothing: the hands and feet follow the
+arms and legs, and the chest keeps its muscles (LEFT_OUT, FOLLOW, BREAST_GAP).
 
 The warp is a thin-plate spline (kernel r) fitted in rounds of nearest points, both ways, between control points on the
 two Z-Anatomy surfaces and the two female ones. It is built from the exported layer files, so the warped parts match
@@ -18,8 +18,9 @@ this module.
 Checked on the layer files, 2026-12-01 (2,861 parts; the 206 parts that touch the pelvis should stay within 1.5 mm):
 
     surface lambda   folded parts   joins over 1.5 mm   strongest squeeze      body surface off the female (median, 95%)
-    0.15                  0            1 (1.51 mm)      to 12% of volume       2.4 mm, 11.4 mm
-    0.5                   0            0 (1.45 mm)      to 30% (groin)         2.7 mm, 13.7 mm   <- used
+    0.15, head held       0            1 (1.51 mm)      to 12% of volume       2.4 mm, 11.4 mm
+    0.5, head held        0            0 (1.45 mm)      to 30% (groin)         2.7 mm, 13.7 mm
+    0.5, head shaped      0            0 (1.45 mm)      to 30% (groin)         2.4 mm, 13.1 mm   <- used
 
 The pelvis then measures 257 x 137 x 180 mm (NIH female 256 x 149 x 171, Z-Anatomy male 270 x 151 x 215).
 """
@@ -38,22 +39,19 @@ LAYERS = os.path.join(ROOT, "system_model", "layers")
 NIH_PELVIS = os.path.join(ROOT, "system_model", "sources", "hra_vh_female", "3d-vh-f-pelvis.glb")
 FEMALE_BODY = os.path.join(ROOT, "system_model", "sources", "female_muscles", "female_body_muscular_system.glb")
 PELVIS = ("za_hip_bone_l", "za_hip_bone_r", "za_sacrum", "za_coccyx")
-# Smoothing (larger bends more gently and fits less closely): the pelvis and anchors, and the body surface.
+# Smoothing (larger bends more gently and fits less closely): the pelvis, hands and feet, and the body surface.
 LAMBDA = float(globals().get("FEMALE_WARP_LAMBDA") or 0.15)
 SURFACE_LAMBDA = float(globals().get("FEMALE_WARP_SURFACE_LAMBDA") or 0.5)
 CONTROL_VOXEL = 0.010  # metres between control points on the pelvis
 SURFACE_VOXEL = 0.025  # metres between control points on the body surface
-ANCHOR_VOXEL = 0.025  # metres between anchor points
+FOLLOW_VOXEL = 0.025  # metres between control points on the hands and feet
 SHELL_STEP = 0.005  # metres between the muscle points tested for the outer surface
 DIRECTIONS = [Vector(d).normalized() for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1),
                                                (1, 1, 0), (1, -1, 0), (-1, 1, 0), (-1, -1, 0))]
 ROUNDS = 4
-# Regions that guide nothing, by the Z-Anatomy bone nearest to a point: the head is held as it is (its bones are
-# anchors); the hands and feet follow the arms and legs (FOLLOW), as the two models hold their fingers and toes
-# differently.
+# Regions that guide nothing, by the Z-Anatomy bone nearest to a point: the hands and feet follow the arms and legs
+# (FOLLOW), as the two models hold their fingers and toes differently.
 LEFT_OUT = {
-    "head": re.compile(r"frontal|parietal|occipital|temporal_bone|sphenoid|ethmoid|maxilla|mandible|zygomatic|nasal|lacrimal|"
-                       r"palatine|vomer|concha|incus|malleus|stapes|incisor|canine|molar|premolar|sinus_of|alar_cartilage"),
     "hand": re.compile(r"of_hand|metacarpal|scaphoid_bone|lunate_bone|triquetrum_bone|pisiform_bone|trapezi|capitate_bone|hamate_bone"),
     "foot": re.compile(r"of_foot|metatarsal|talus|calcaneus|navicular_bone|cuboid_bone|cuneiform_bone"),
 }
@@ -227,13 +225,12 @@ def build(collection, skeletal=None, lam=LAMBDA, surface_lam=SURFACE_LAMBDA):
     nih_pts = np.vstack([vertices(o) for o in nih])
     nih_tree = tree_of(nih)
     pelvis, nih_sample = voxel(pelvis_pts, CONTROL_VOXEL), voxel(nih_pts, CONTROL_VOXEL)
-    anchors = voxel(np.vstack([vertices(o) for i, o in skeletal.items() if LEFT_OUT["head"].search(i.removeprefix("za_"))]), ANCHOR_VOXEL)
     followers = []  # (hand or foot points, the far ends of the bones they follow)
     for side in "lr":
         for region, bones in FOLLOW.items():
             pts = np.vstack([vertices(o) for i, o in skeletal.items() if i.endswith("_" + side) and LEFT_OUT[region].search(i.removeprefix("za_"))])
             ends = np.vstack([vertices(skeletal[f"za_{b}_{side}"]) for b in bones])
-            followers.append((voxel(pts, ANCHOR_VOXEL), ends[ends[:, 2] < ends[:, 2].min() + END]))
+            followers.append((voxel(pts, FOLLOW_VOXEL), ends[ends[:, 2] < ends[:, 2].min() + END]))
 
     def pulled(controls, moved, tree, sample, usable):
         """Each usable control goes to its nearest female point and every female point pulls its nearest usable
@@ -255,11 +252,11 @@ def build(collection, skeletal=None, lam=LAMBDA, surface_lam=SURFACE_LAMBDA):
         p_src, p_dst = pulled(pelvis, pelvis if model is None else apply(model, pelvis), nih_tree, nih_sample, everywhere)
         f_src = np.vstack([pts for pts, _ in followers])
         f_dst = np.vstack([pts + (0 if model is None else (apply(model, ends) - ends).mean(0)) for pts, ends in followers])
-        smoothing = np.concatenate([np.full(len(s_src), surface_lam), np.full(len(p_src) + len(anchors) + len(f_src), lam)])
-        model = fit(np.vstack([s_src, p_src, anchors, f_src]), np.vstack([s_dst, p_dst, anchors, f_dst]), smoothing)
+        smoothing = np.concatenate([np.full(len(s_src), surface_lam), np.full(len(p_src) + len(f_src), lam)])
+        model = fit(np.vstack([s_src, p_src, f_src]), np.vstack([s_dst, p_dst, f_dst]), smoothing)
     off = np.array([body_tree.find_nearest(Vector(q))[3] for q in apply(model, s_src)])
     model.update({"body_tree": body_tree, "body_points": body_pts, "body_label": body_label, "nih_tree": nih_tree, "nih_points": nih_pts})
     report = {"nih_fit_median_mm": round(residual * 1000, 1), "female_scale": round(float(scale), 5), "lambda": lam,
-              "surface_lambda": surface_lam, "surface_controls": len(s_src), "pelvis_controls": len(p_src), "anchors": len(anchors), "followers": len(f_src),
+              "surface_lambda": surface_lam, "surface_controls": len(s_src), "pelvis_controls": len(p_src), "followers": len(f_src),
               "surface_fit_mm": {"median": round(float(np.median(off)) * 1000, 1), "p95": round(float(np.percentile(off, 95)) * 1000, 1)}}
     return model, report

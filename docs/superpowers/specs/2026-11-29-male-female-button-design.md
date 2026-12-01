@@ -175,3 +175,10 @@ for the breasts to come out of the female reproductive layer and for the toggle 
 - Every part now moves, so each `<system>-female.glb` is the whole system (same part ids, plus the female-only parts) and
   the viewer loads it in place of the male layer instead of adding it on top. On a switch the old body stays on screen
   until the other has arrived. `export_female_addons.py` became `export_female_layers.py`.
+
+## Addendum 2026-12-01 (3): the head takes the female shape too
+
+The user asked for the head to be shaped as well. `female_warp.py` no longer holds the head bones as anchors: the outer
+surface of the head and neck goes onto the model like the rest of the body. Same checks as before: no folded part, all
+206 pelvis joins within 1.5 mm (worst 1.45 mm), body surface 2.4 mm off the model (median). The skull and jaw come out a
+little narrower and smaller, so the neck no longer widens under a man-sized head.
