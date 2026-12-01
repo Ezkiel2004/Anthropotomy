@@ -173,4 +173,8 @@ test('aboutPart gives a clicked part its organ, scoped to its own system', async
     assert.match(aboutPart('Anterior spinocerebellar tract', 'nervous').description, /^The spinal cord/);
     assert.match(aboutPart('Tensor fasciae latae', 'muscular').description, /^Skeletal muscles/);
     assert.deepEqual(aboutPart('Gingiva', 'digestive', 'Gum.'), {description: 'Gum.', does: '', functions: []});
+    assert.match(aboutPart('Femur (left)', 'skeletal', 'Hindlimb of tetrapods.').description, /^The femur, or thigh bone/); // major bone
+    assert.match(aboutPart('Infrapatellar fat pad', 'skeletal', 'Fat.').description, /^Fat\.$/); // "patella" inside a word is not the kneecap
+    assert.match(aboutPart('Lateral head of gastrocnemius', 'muscular', 'Own.').description, /^Own\.\n\nThe gastrocnemius/); // major muscle
+    assert.match(aboutPart('Flexor digitorum longus', 'muscular').description, /^Skeletal muscles/); // a leg flexor is not a forearm flexor
 });
