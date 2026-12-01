@@ -26,7 +26,7 @@ Values are trimmed first. A failing field stops the request with HTTP 422 and th
 | Student ID | Exactly 12 digits. | "Enter your 12-digit LRN (Learner Reference Number)." |
 | Email | Up to 150 characters; passes `FILTER_VALIDATE_EMAIL`; no quotes, backslashes or spaces; the domain is a name, not `[IP]`. | "Enter a valid email address, such as name@example.com." |
 | Username | 3–50 of `A–Z a–z 0–9 . _ -` (unchanged). | Unchanged. |
-| Contact number | Digits, spaces, `+ ( ) . -` only, at least 7 digits, up to 20 characters (unchanged). | Unchanged. |
+| Contact number | Philippine mobile number (changed 2026-12-01): `09XXXXXXXXX`, `+639XXXXXXXXX` or `639XXXXXXXXX`, with optional spaces, dots, hyphens or brackets; saved as `09XXXXXXXXX`. | Enter a Philippine mobile number, such as 0917 123 4567 or +63 917 123 4567. |
 | Password | At least 8 characters and at most 72 bytes. | "Password must have at least 8 characters and no more than 72 bytes." |
 | Section | One of `SECTIONS` (unchanged). | Unchanged. |
 

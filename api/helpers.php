@@ -175,12 +175,15 @@ function checkUsername(mixed $value): string {
     return $username;
 }
 
-/** Returns '' for an allowed blank. */
+/**
+ * A Philippine mobile number: 09XX XXX XXXX, +63 9XX XXX XXXX or 63 9XX XXX XXXX, with optional spaces, dots, hyphens
+ * or brackets. Saved as 09XXXXXXXXX so every number reads the same. Returns '' for an allowed blank.
+ */
 function checkContactNo(mixed $value, bool $required): string {
     $phone = is_string($value) ? trim($value) : ($value === null ? '' : null);
     if ($phone === '' && !$required) return '';
-    if ($phone === null || mb_strlen($phone) > 20 || !preg_match('/^[+0-9\s().-]+$/D', $phone) || strlen(preg_replace('/\D/', '', $phone)) < 7) jsonError('Enter a valid contact number with at least 7 digits.', 422);
-    return $phone;
+    if ($phone === null || !preg_match('/^(?:0|\+?63)(9\d{9})$/D', preg_replace('/[\s().-]/', '', $phone), $mobile)) jsonError('Enter a Philippine mobile number, such as 0917 123 4567 or +63 917 123 4567.', 422);
+    return '0' . $mobile[1];
 }
 
 /** Never trimmed: spaces are part of a password. */

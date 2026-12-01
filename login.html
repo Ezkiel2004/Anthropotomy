@@ -79,7 +79,7 @@
           <fieldset class="au-step" id="regStep2" hidden>
             <legend class="sr-only">Your account</legend>
             <div class="field"><label for="email">Email address</label><div class="au-input"><input id="email" name="email" type="email" autocomplete="email" required maxlength="150"></div></div>
-            <div class="field"><label for="contactNo">Contact number</label><div class="au-input"><input id="contactNo" name="contact_no" type="tel" autocomplete="tel" required maxlength="20" aria-describedby="contactHint"></div><small id="contactHint">At least 7 digits.</small></div>
+            <div class="field"><label for="contactNo">Contact number</label><div class="au-input"><input id="contactNo" name="contact_no" type="tel" autocomplete="tel" required maxlength="20" placeholder="0917 123 4567" aria-describedby="contactHint"></div><small id="contactHint">Philippine mobile number: 09XX XXX XXXX or +63 9XX XXX XXXX.</small></div>
             <div class="field"><label for="regUsername">Username</label><div class="au-input"><input id="regUsername" name="username" autocomplete="username" required minlength="3" maxlength="50" pattern="[A-Za-z0-9_.\-]{3,50}" aria-describedby="usernameHint"></div><small id="usernameHint">3 to 50 letters, numbers, periods, underscores or hyphens.</small></div>
             <div class="field"><label for="regPassword">Password</label><div class="au-input password-wrap"><input id="regPassword" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" aria-describedby="passwordHint strengthText"><button type="button" class="password-toggle" data-password="regPassword" aria-label="Show password" aria-pressed="false"></button></div></div>
             <div class="field"><label for="confirmPassword">Confirm password</label><div class="au-input password-wrap"><input id="confirmPassword" name="confirm_password" type="password" autocomplete="new-password" required><button type="button" class="password-toggle" data-password="confirmPassword" aria-label="Show password" aria-pressed="false"></button></div></div>
@@ -120,7 +120,7 @@
     <p id="loginResultText" class="notice success" role="status"></p>
     <button type="button" class="au-btn" id="loginResultOk" hidden>OK</button>
   </dialog>
-  <script src="assets/js/login.js?v=20261201-roles1"></script>
+  <script src="assets/js/login.js?v=20261201-phone1"></script>
   <script src="assets/js/site-config.js"></script>
 </body>
 </html>

@@ -49,7 +49,7 @@ function validate(form) {
         else if (input.id === 'fullName' && !/^\p{L}[\p{L}\p{M} .'\-]{1,119}$/u.test(input.value.replace(/\u2019/g, "'").trim().replace(/ {2,}/g, ' '))) message = 'Enter your full name using letters, spaces, periods, apostrophes or hyphens (2 to 120 characters).';
         else if (input.id === 'studentId' && !/^\d{12}$/.test(input.value.trim())) message = 'Enter your 12-digit LRN (Learner Reference Number).';
         else if (input.id === 'regUsername' && !/^[A-Za-z0-9_.-]{3,50}$/.test(input.value)) message = 'Use 3–50 letters, numbers, periods, underscores or hyphens.';
-        else if (input.id === 'contactNo' && (!/^[+\d\s().-]+$/.test(input.value) || input.value.replace(/\D/g, '').length < 7)) message = 'Enter a valid contact number with at least 7 digits.';
+        else if (input.id === 'contactNo' && !/^(?:0|\+?63)9\d{9}$/.test(input.value.trim().replace(/[\s().-]/g, ''))) message = 'Enter a Philippine mobile number, such as 0917 123 4567 or +63 917 123 4567.';
         else if (input.id === 'regPassword' && (input.value.length < 8 || new TextEncoder().encode(input.value).length > 72)) message = 'Use at least 8 characters and no more than 72 bytes.';
         else if (input.id === 'confirmPassword' && input.value !== byId('regPassword').value) message = 'Your passwords do not match. Please try again.';
         else if (!input.validity.valid) message = 'Please check this field and its required length.';
