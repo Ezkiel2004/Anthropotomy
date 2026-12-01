@@ -51,6 +51,7 @@ function validate(form) {
         else if (input.id === 'regUsername' && !/^[A-Za-z0-9_.-]{3,50}$/.test(input.value)) message = 'Use 3–50 letters, numbers, periods, underscores or hyphens.';
         else if (input.id === 'contactNo' && !/^(?:0|\+?63)9\d{9}$/.test(input.value.trim().replace(/[\s().-]/g, ''))) message = 'Enter a Philippine mobile number, such as 0917 123 4567 or +63 917 123 4567.';
         else if (input.id === 'regPassword' && (input.value.length < 8 || new TextEncoder().encode(input.value).length > 72)) message = 'Use at least 8 characters and no more than 72 bytes.';
+        else if (input.id === 'regPassword' && [byId('regUsername').value.toLowerCase(), byId('studentId').value.trim()].includes(input.value.toLowerCase())) message = 'Your password cannot be your username or student ID.';
         else if (input.id === 'confirmPassword' && input.value !== byId('regPassword').value) message = 'Your passwords do not match. Please try again.';
         else if (!input.validity.valid) message = 'Please check this field and its required length.';
         fieldError(input, message);

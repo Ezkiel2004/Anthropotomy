@@ -27,7 +27,7 @@ Values are trimmed first. A failing field stops the request with HTTP 422 and th
 | Email | Up to 150 characters; passes `FILTER_VALIDATE_EMAIL`; no quotes, backslashes or spaces; the domain is a name, not `[IP]`. | "Enter a valid email address, such as name@example.com." |
 | Username | 3–50 of `A–Z a–z 0–9 . _ -` (unchanged). | Unchanged. |
 | Contact number | Philippine mobile number (changed 2026-12-01): `09XXXXXXXXX`, `+639XXXXXXXXX` or `639XXXXXXXXX`, with optional spaces, dots, hyphens or brackets; saved as `09XXXXXXXXX`. | Enter a Philippine mobile number, such as 0917 123 4567 or +63 917 123 4567. |
-| Password | At least 8 characters and at most 72 bytes. | "Password must have at least 8 characters and no more than 72 bytes." |
+| Password | At least 8 characters and at most 72 bytes. Added 2026-12-01: not one of the 14 most-guessed passwords (any letter case), wherever a password is set; at sign-up, also not the username (any case) or the student ID. | "Password must have at least 8 characters and no more than 72 bytes." / "That password is too easy to guess. Choose another one." / "Your password cannot be your username or student ID." |
 | Section | One of `SECTIONS` (unchanged). | Unchanged. |
 
 Where each rule applies:

@@ -544,15 +544,18 @@ function exportStudentCSV() {
   }
   const headers = ['Student ID', 'Full Name', 'Username', 'Section', 'Grade Level', 'Email', 'Days Studied (Last 7 Days)', 'Last Studied', 'Avg Quiz Score', 'Status'];
   const rows = [headers];
+  // Quoted, with inner quotes doubled; a value starting with = + - @ gets a leading ' so a spreadsheet shows it as
+  // text instead of running it as a formula (an email such as =cmd|'/Ccalc'!A0@example.com passes sign-up).
+  const cell = value => `"${String(value ?? '').replace(/"/g, '""').replace(/^[=+\-@\t\r]/, "'$&")}"`;
 
   allStudents.forEach(s => {
     rows.push([
-      `"${s.school_id}"`,
-      `"${s.full_name}"`,
-      `"${s.username}"`,
-      `"${s.section}"`,
-      `"${s.grade_level}"`,
-      `"${s.email || ''}"`,
+      cell(s.school_id),
+      cell(s.full_name),
+      cell(s.username),
+      cell(s.section),
+      cell(s.grade_level),
+      cell(s.email),
       s.study_days_week,
       s.last_studied_on || 'Never',
       s.avg_quiz_score !== null ? s.avg_quiz_score + '%' : 'N/A',

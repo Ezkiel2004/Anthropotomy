@@ -186,9 +186,10 @@ function checkContactNo(mixed $value, bool $required): string {
     return '0' . $mobile[1];
 }
 
-/** Never trimmed: spaces are part of a password. */
+/** Never trimmed: spaces are part of a password. The most guessed passwords are refused wherever a password is set. */
 function checkPassword(mixed $value): string {
     if (!is_string($value) || mb_strlen($value) < 8 || strlen($value) > 72) jsonError('Password must have at least 8 characters and no more than 72 bytes.', 422);
+    if (in_array(strtolower($value), ['12345678', '123456789', '1234567890', '87654321', '11111111', '00000000', 'password', 'password1', 'password123', 'qwertyui', 'qwerty123', 'iloveyou', 'abcd1234', 'abc12345'], true)) jsonError('That password is too easy to guess. Choose another one.', 422);
     return $value;
 }
 

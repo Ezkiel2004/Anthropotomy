@@ -13,6 +13,8 @@ $data = [
 ];
 $password = checkPassword($body['password'] ?? null);
 if (!is_string($body['confirm_password'] ?? null) || $password !== $body['confirm_password']) jsonError('Your passwords do not match.', 422);
+// Classmates know each other's student IDs and usernames, so neither may be the password.
+if (in_array(mb_strtolower($password), [mb_strtolower($data['username']), $data['school_id']], true)) jsonError('Your password cannot be your username or student ID.', 422);
 if (($body['terms'] ?? false) !== true) jsonError('Please agree to the Terms and Conditions.', 422);
 $db = Database::getInstance();
 $settings = schoolSettings();
