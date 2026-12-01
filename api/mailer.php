@@ -20,6 +20,33 @@ function mailConfig(): ?array {
 }
 
 /**
+ * Sends one email. Without storage/mail.ini (a computer where email is not set up), or when ANTHROPOTOMY_MAIL_OUTBOX names
+ * a file (the test server), the message is appended to that file or storage/mail-outbox.txt instead, which is never served.
+ */
+function deliverMail(string $to, string $subject, string $text): void {
+    $config = getenv('ANTHROPOTOMY_MAIL_OUTBOX') ? null : mailConfig();
+    if ($config) { sendMail($config, [$to], $subject, $text); return; }
+    $outbox = getenv('ANTHROPOTOMY_MAIL_OUTBOX') ?: __DIR__ . '/../storage/mail-outbox.txt';
+    file_put_contents($outbox, "To: $to\nSubject: $subject\n\n$text\n----\n", FILE_APPEND | LOCK_EX);
+}
+
+/**
+ * Emails a self-registered student the link that confirms their address (api/auth/verify-email.php), replacing any
+ * earlier link. Until they open it they have a row in email_verifications and cannot sign in. The link lasts 24 hours.
+ */
+function sendVerificationEmail(int $userId, string $email, string $name): void {
+    $token = bin2hex(random_bytes(32));
+    Database::getInstance()->query(
+        'INSERT INTO email_verifications (user_id, token_hash, expires_at, sent_at) VALUES (?, ?, NOW() + INTERVAL 1 DAY, NOW())
+         ON DUPLICATE KEY UPDATE token_hash = VALUES(token_hash), expires_at = VALUES(expires_at), sent_at = VALUES(sent_at)',
+        [$userId, hash('sha256', $token)]
+    );
+    $script = $_SERVER['SCRIPT_NAME'] ?? '/api/';
+    $link = (requestIsHttps() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost') . substr($script, 0, (int) strpos($script, '/api/')) . '/api/auth/verify-email.php?token=' . $token;
+    deliverMail($email, 'Anthropotomy: confirm your email', "Hi $name,\n\nOpen this link to confirm your email and finish creating your Anthropotomy account:\n\n$link\n\nThe link works for 24 hours. If you did not sign up, you can ignore this email.\n");
+}
+
+/**
  * Send one plain-text email to every address in $bcc (recipients never see each other).
  * Throws RuntimeException with Gmail's reply when something fails.
  */

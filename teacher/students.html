@@ -65,6 +65,10 @@
             <svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#download-simple"/></svg>
             Export CSV
           </button>
+          <button class="btn btn-secondary btn-sm" onclick="openClassList()">
+            <svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#list-checks"/></svg>
+            Class List
+          </button>
           <button class="btn btn-primary btn-sm" onclick="openModal('addStudentModal')">
             <svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#plus"/></svg>
             Add Student
@@ -223,10 +227,107 @@
   </div>
 </div>
 
+<!-- Class List Modal: students sign up only when their LRN, full name and section match this list (api/class-list.php) -->
+<div class="modal-overlay" id="classListModal" style="display:none;" onclick="if(event.target===this)closeModal('classListModal')">
+  <div class="modal-box" style="width:min(95%,680px);">
+    <div class="modal-header">
+      <h3>Class list</h3>
+      <button class="modal-close" onclick="closeModal('classListModal')" aria-label="Close dialog"><svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#x-circle"/></svg></button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:var(--space-4);">
+      <p style="margin:0;font-size:0.85rem;color:var(--text-muted);">A student can create their own account only when their LRN, full name and section match an entry here. Names match in any order and letter case.</p>
+      <div class="form-group"><label for="classListSection">Section</label><div class="input-wrapper"><select id="classListSection" onchange="loadClassList()"></select></div></div>
+      <div class="table-wrapper" style="max-height:240px;overflow:auto;">
+        <table class="data-table">
+          <thead><tr><th>LRN</th><th>Name</th><th>Account</th><th><span class="sr-only">Remove</span></th></tr></thead>
+          <tbody id="classListBody"></tbody>
+        </table>
+      </div>
+      <div class="form-group">
+        <label for="classListPaste">Add students</label>
+        <div class="input-wrapper"><textarea id="classListPaste" rows="5" style="resize:vertical;width:100%;background:transparent;border:none;outline:none;color:var(--text-primary);font-family:var(--font-body);line-height:1.5;" placeholder="One student per line: the 12-digit LRN, then the full name.&#10;136512140001, Juan Dela Cruz&#10;Or copy the LRN and name columns from Excel and paste them here."></textarea></div>
+      </div>
+      <ul id="classListSkipped" style="margin:0;padding-left:1.2rem;font-size:0.8125rem;color:var(--error);" hidden></ul>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('classListModal')">Close</button>
+      <button class="btn btn-primary" id="classListAddBtn" onclick="addToClassList()"><svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#plus"/></svg> Add to List</button>
+    </div>
+  </div>
+</div>
+
 <script src="../assets/js/app.js?v=20261201-roles1"></script>
 <script>
 'use strict';
 Auth.requireAuthSync('teacher');
+
+// ── Class list ──────────────────────────────────────────────────
+const CLASS_LIST_STATUS = {not_signed_up: 'Not signed up', email_unconfirmed: 'Email not confirmed', signed_up: 'Signed up'};
+
+function openClassList() {
+  // The same sections as Add Student: the Admin's own, or every class section for the superadmin.
+  const select = document.getElementById('classListSection');
+  select.replaceChildren(...[...document.getElementById('addSection').options].map(option => new Option(option.text, option.value)));
+  if ([...select.options].some(option => option.value === document.getElementById('sectionFilter').value)) select.value = document.getElementById('sectionFilter').value;
+  document.getElementById('classListSkipped').hidden = true;
+  openModal('classListModal');
+  loadClassList();
+}
+
+async function loadClassList() {
+  const body = document.getElementById('classListBody');
+  const section = document.getElementById('classListSection').value;
+  if (!section) { body.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted);">You have no sections yet.</td></tr>'; return; }
+  try {
+    const res = await fetch(`${API_BASE}/class-list.php?section=${encodeURIComponent(section)}`, { credentials: 'same-origin' });
+    const result = await res.json();
+    if (!result.success) throw new Error(result.message);
+    body.innerHTML = result.data.entries.length ? result.data.entries.map(entry => `
+      <tr>
+        <td style="font-family:monospace;">${escHtml(entry.lrn)}</td>
+        <td>${escHtml(entry.full_name)}</td>
+        <td>${escHtml(CLASS_LIST_STATUS[entry.status] || entry.status)}</td>
+        <td><button class="btn btn-secondary btn-sm" onclick="removeFromClassList('${escHtml(entry.lrn)}')">Remove</button></td>
+      </tr>`).join('') : `<tr><td colspan="4" style="color:var(--text-muted);">No students on ${escHtml(section)}'s list yet. Paste them below.</td></tr>`;
+  } catch (err) {
+    body.innerHTML = `<tr><td colspan="4" style="color:var(--error);">${escHtml(err.message || 'Could not load the class list.')}</td></tr>`;
+  }
+}
+
+async function addToClassList() {
+  const paste = document.getElementById('classListPaste');
+  if (!paste.value.trim()) { showToast('Paste or type at least one student.', 'warning'); return; }
+  const button = document.getElementById('classListAddBtn');
+  button.disabled = true;
+  try {
+    const res = await fetch(`${API_BASE}/class-list.php`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ section: document.getElementById('classListSection').value, text: paste.value }) });
+    const result = await res.json();
+    if (!result.success) throw new Error(result.message);
+    showToast(result.message, result.data.skipped.length ? 'warning' : 'success');
+    // Only the skipped lines stay in the box, each listed with its reason, so they can be fixed and added again.
+    const lines = paste.value.split(/\r?\n/);
+    paste.value = result.data.skipped.map(skip => lines[skip.line - 1]).join('\n');
+    const skipped = document.getElementById('classListSkipped');
+    skipped.hidden = !result.data.skipped.length;
+    skipped.innerHTML = result.data.skipped.map(skip => `<li>${escHtml(skip.text)}: ${escHtml(skip.reason)}</li>`).join('');
+    loadClassList();
+  } catch (err) {
+    showToast(err.message || 'Could not add to the class list.', 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function removeFromClassList(lrn) {
+  try {
+    const res = await fetch(`${API_BASE}/class-list.php?lrn=${encodeURIComponent(lrn)}`, { method: 'DELETE', credentials: 'same-origin' });
+    const result = await res.json();
+    if (!result.success) throw new Error(result.message);
+    loadClassList();
+  } catch (err) {
+    showToast(err.message || 'Could not remove the student.', 'error');
+  }
+}
 
 let allStudents = [];
 let availableSections = [];
@@ -290,9 +391,9 @@ function renderStudentsTable(students) {
     const initials = s.full_name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
     const avatarBg = s.performance_status === 'top' ? 'var(--warning)' :
                      s.performance_status === 'at-risk' ? 'var(--error)' : 'var(--brand)';
-    const statusBadge = s.is_active
-      ? '<span class="badge badge-success">Active</span>'
-      : '<span class="badge badge-error">Inactive</span>';
+    const statusBadge = !s.is_active ? '<span class="badge badge-error">Inactive</span>'
+      : s.email_unconfirmed ? '<span class="badge badge-warning" title="Signed up, but has not opened the link in the confirmation email yet">Email not confirmed</span>'
+      : '<span class="badge badge-success">Active</span>';
 
     const scoreColor = s.avg_quiz_score === null ? 'var(--text-muted)' :
                        s.avg_quiz_score >= 85 ? 'var(--success)' :

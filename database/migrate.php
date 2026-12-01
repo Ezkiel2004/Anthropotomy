@@ -157,4 +157,24 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS teacher_sections (
  PRIMARY KEY(teacher_id, section), KEY(section),
  FOREIGN KEY(teacher_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+// Class lists: a student signs up only when their LRN, name and section match an entry here (api/class-list.php).
+$pdo->exec("CREATE TABLE IF NOT EXISTS class_list (
+ lrn VARCHAR(12) PRIMARY KEY, full_name VARCHAR(150) NOT NULL, section VARCHAR(60) NOT NULL,
+ added_by INT UNSIGNED NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY(section),
+ FOREIGN KEY(added_by) REFERENCES users(user_id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+// A self-registered student whose email is not confirmed yet has a row here and cannot sign in (api/auth/verify-email.php).
+// Every other account (teacher-made students, Admins, the superadmin, older students) has none, so it signs in as before.
+$pdo->exec("CREATE TABLE IF NOT EXISTS email_verifications (
+ user_id INT UNSIGNED PRIMARY KEY, token_hash CHAR(64) NOT NULL UNIQUE, expires_at DATETIME NOT NULL, sent_at DATETIME NOT NULL,
+ FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+// One email = one account. A blank email is stored as NULL, which the unique key allows any number of times.
+$pdo->exec("UPDATE users SET email = NULL WHERE email = ''");
+$hasEmailKey = $pdo->query("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'users' AND index_name = 'uq_users_email'")->fetchColumn();
+if (!$hasEmailKey) {
+ $shared = $pdo->query("SELECT email FROM users WHERE email IS NOT NULL GROUP BY email HAVING COUNT(*) > 1")->fetchAll(PDO::FETCH_COLUMN);
+ if ($shared) echo "Not yet unique: these emails belong to more than one account, so change them and run this again: " . implode(', ', $shared) . "\n";
+ else $pdo->exec("ALTER TABLE users ADD UNIQUE KEY uq_users_email (email)");
+}
 echo "Schema migration complete. Existing accounts and learning records preserved.\n";

@@ -111,18 +111,23 @@ class Auth {
         self::startSecureSession();
         $db = Database::getInstance();
         $user = $db->fetchOne(
-            "SELECT u.*, 
+            "SELECT u.*,
                     COALESCE(sp.section, tp.subject) as context_info,
-                    COALESCE(sp.student_id, tp.teacher_id) as role_id
+                    COALESCE(sp.student_id, tp.teacher_id) as role_id,
+                    (ev.user_id IS NOT NULL) AS email_unconfirmed, (ev.sent_at < NOW() - INTERVAL 2 MINUTE) AS link_resend_due
              FROM users u
              LEFT JOIN student_profiles sp ON u.user_id = sp.user_id
              LEFT JOIN teacher_profiles tp ON u.user_id = tp.user_id
+             LEFT JOIN email_verifications ev ON ev.user_id = u.user_id
              WHERE (u.username = ? OR (u.role = 'student' AND sp.student_id = ?)) AND u.is_active = 1
              ORDER BY (u.username = ?) DESC LIMIT 1",
             [$username, $username, $username]
         );
 
         if ($user && password_verify($password, $user['password_hash'])) {
+            // A self-registered student signs in only after confirming their email: the row is returned without a session,
+            // and api/auth/login.php says so (and resends the link).
+            if ($user['email_unconfirmed']) return $user;
             session_regenerate_id(true);
             $_SESSION['user_id']   = $user['user_id'];
             $_SESSION['credential_stamp'] = hash('sha256', $user['password_hash']);

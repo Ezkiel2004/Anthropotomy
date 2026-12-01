@@ -53,6 +53,7 @@ if ($method === 'POST') {
     $fullName = checkFullName($body['full_name'] ?? null);
     $username = checkUsername($body['username'] ?? null);
     $email = checkEmail($body['email'] ?? null, false) ?: null;
+    requireUnusedEmail($email);
     $password = checkPassword($body['password'] ?? null);
     $sections = checkSections($body['sections'] ?? []);
     // A username equal to a student ID would make that student's sign-in ambiguous (same rule as api/auth/register.php).

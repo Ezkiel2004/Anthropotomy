@@ -169,6 +169,13 @@ function checkEmail(mixed $value, bool $required): string {
     return $email;
 }
 
+/** One email = one account: answers 409 when an account other than $exceptUserId already uses $email. A blank is fine. */
+function requireUnusedEmail(?string $email, int $exceptUserId = 0): void {
+    if ($email !== null && $email !== '' && Database::getInstance()->fetchOne('SELECT user_id FROM users WHERE email = ? AND user_id <> ?', [$email, $exceptUserId])) {
+        jsonError('That email address already has an account. Each email can have only one account.', 409);
+    }
+}
+
 function checkUsername(mixed $value): string {
     $username = is_string($value) ? trim($value) : '';
     if (!preg_match('/^[A-Za-z0-9_.-]{3,50}$/D', $username)) jsonError('Username must use 3–50 letters, numbers, periods, underscores or hyphens.', 422);

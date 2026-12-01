@@ -58,6 +58,17 @@ if (!$user) {
 }
 $db->query('DELETE FROM login_attempts WHERE identifier = ? AND ip = ?', [$identifier, $ip]);
 
+// Right password, but the sign-up email is not confirmed yet: no session. A new link goes out at most every 2 minutes.
+if ($user['email_unconfirmed']) {
+    require_once __DIR__ . '/../mailer.php';
+    $resent = false;
+    if ($user['link_resend_due']) {
+        try { sendVerificationEmail((int) $user['user_id'], $user['email'], $user['full_name']); $resent = true; }
+        catch (RuntimeException $error) { error_log((string) $error); }
+    }
+    jsonError('Confirm your email first. ' . ($resent ? 'We just sent a new link to ' : 'Open the link we sent to ') . $user['email'] . ' (check Spam too). Wrong address? Sign up again with the right one.', 403);
+}
+
 // Build the response data (exclude sensitive fields)
 $responseData = [
     'user_id'   => (int) $user['user_id'],

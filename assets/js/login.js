@@ -123,7 +123,7 @@ async function handleRegister(event) {
     const body = Object.fromEntries(new FormData(byId('registerForm')));
     body.terms = byId('terms').checked;
     try {
-        await request('/auth/register.php', body);
+        const result = await request('/auth/register.php', body);
         byId('username').value = body.username;
         byId('password').value = '';
         byId('registerForm').reset();
@@ -131,7 +131,7 @@ async function handleRegister(event) {
         showStep(1, false);
         location.hash = 'login';
         switchView();
-        notice('loginSuccess', 'Your student account is ready! Sign in with your student ID or username.');
+        notice('loginSuccess', result.message); // "Almost done! We sent a link to …": sign-in works once the email is confirmed
         byId('password').focus();
     } catch (error) {
         notice('registerError', error instanceof TypeError || error instanceof SyntaxError ? 'We couldn’t connect. Please try again in a moment.' : error.message, true);
@@ -198,6 +198,11 @@ byId('forgotPasswordForm').addEventListener('submit', async event => {
 });
 window.addEventListener('hashchange', () => switchView());
 switchView(false);
+// Back from the link in the sign-up email (api/auth/verify-email.php adds ?verified=1 or 0).
+const verified = new URLSearchParams(location.search).get('verified');
+if (verified === '1') notice('loginSuccess', 'Your email is confirmed. Sign in to start learning.');
+if (verified === '0') notice('loginError', 'That link has expired or was already used. Sign in to get a new one, or just sign in if you already confirmed.', true);
+if (verified !== null) history.replaceState(null, '', location.pathname + location.hash);
 try {
     const remembered = localStorage.getItem('anthropotomy_remember');
     if (remembered) { byId('username').value = remembered; byId('rememberMe').checked = true; }

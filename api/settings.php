@@ -81,7 +81,7 @@ if ($method === 'PUT') {
     $currentUser = $db->fetchOne("SELECT * FROM users WHERE user_id = ?", [$user['user_id']]);
     // Only values that change are checked, so an older profile can still be saved as it is.
     if ($fullName !== null && $fullName !== $currentUser['full_name']) $fullName = checkFullName($fullName);
-    if ($email !== null && $email !== $currentUser['email']) $email = checkEmail($email, false);
+    if ($email !== null && $email !== $currentUser['email']) { $email = checkEmail($email, false); requireUnusedEmail($email, (int)$user['user_id']); }
     $sections = $user['role'] === 'teacher' && array_key_exists('sections', $body) ? checkSections($body['sections']) : null;
     $taken = $sections === null ? [] : array_values(array_intersect($sections, array_keys(sectionsTakenFrom((int)$user['user_id']))));
     if ($taken) jsonError(implode(' and ', $taken) . (count($taken) === 1 ? ' already has an Admin. Ask the superadmin to share it with you.' : ' already have Admins. Ask the superadmin to share them with you.'), 409);
@@ -108,7 +108,7 @@ if ($method === 'PUT') {
         $_SESSION['full_name'] = trim($fullName);
     }
     if ($email !== null) {
-        $db->query("UPDATE users SET email = ? WHERE user_id = ?", [trim($email), $user['user_id']]);
+        $db->query("UPDATE users SET email = ? WHERE user_id = ?", [trim($email) ?: null, $user['user_id']]); // blank is NULL: the unique key allows many
     }
 
     // Teacher profile specific updates

@@ -87,6 +87,7 @@ if ($method === 'GET') {
 
     $students = $db->fetchAll(
         "SELECT u.user_id, u.username, u.full_name, u.email, u.is_active, u.last_login,
+                EXISTS (SELECT 1 FROM email_verifications ev WHERE ev.user_id = u.user_id) AS email_unconfirmed,
                 sp.student_id AS school_id, sp.section, sp.grade_level, sp.school_year,
                 " . STUDY_COLUMNS . ",
                 sps.avg_quiz_score,
@@ -107,6 +108,7 @@ if ($method === 'GET') {
     foreach ($students as &$s) {
         $s['user_id']           = (int) $s['user_id'];
         $s['is_active']         = (bool) $s['is_active'];
+        $s['email_unconfirmed'] = (bool) $s['email_unconfirmed'];
         $s['study_days_week']   = (int) $s['study_days_week'];
         $s['study_days_month']  = (int) $s['study_days_month'];
         $s['avg_quiz_score']    = $s['avg_quiz_score'] !== null ? round((float) $s['avg_quiz_score'], 1) : null;
@@ -152,6 +154,7 @@ if ($method === 'POST') {
     $section   = requireField($body, 'section', 'Section');
     $password  = checkPassword($body['password'] ?? null);
     $email     = checkEmail($body['email'] ?? null, false) ?: null;
+    requireUnusedEmail($email);
     $grade     = GRADE_LEVEL;
     if (!in_array($section, staffSections($user), true)) jsonError('Choose one of your class sections.', 422);
     $guardian  = optionalField($body, 'guardian_name', null);
@@ -213,7 +216,7 @@ if ($method === 'PUT') {
     $fullName = optionalField($body, 'full_name', $student['full_name']);
     if ($fullName !== $student['full_name']) $fullName = checkFullName($fullName);
     $email    = optionalField($body, 'email', $student['email']);
-    if ($email !== $student['email']) $email = checkEmail($email, false) ?: null;
+    if ($email !== $student['email']) { $email = checkEmail($email, false) ?: null; requireUnusedEmail($email, $id); }
     $section  = optionalField($body, 'section', null);
     $grade    = null;
     if ($section !== null && !in_array($section, staffSections($user), true)) jsonError('Choose one of your class sections.', 422);
