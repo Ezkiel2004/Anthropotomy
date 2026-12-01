@@ -10,6 +10,20 @@
 require_once __DIR__ . '/helpers.php';
 $user = requireLogin();
 
+/**
+ * Sections another active Admin supervises that this Admin does not, as section => that Admin's name. An Admin cannot
+ * take these in Settings; the superadmin can still share a section between Admins on the Admins page.
+ * ponytail: two Admins saving the same free section at the same moment can both get it; a lock if that ever matters.
+ */
+function sectionsTakenFrom(int $adminId): array {
+    return array_column(Database::getInstance()->fetchAll(
+        "SELECT ts.section, MIN(u.full_name) AS full_name FROM teacher_sections ts JOIN users u ON u.user_id = ts.teacher_id AND u.is_active = 1
+         WHERE ts.teacher_id <> ? AND ts.section NOT IN (SELECT section FROM teacher_sections WHERE teacher_id = ?)
+         GROUP BY ts.section",
+        [$adminId, $adminId]
+    ), 'full_name', 'section');
+}
+
 $db     = Database::getInstance();
 $method = $_SERVER['REQUEST_METHOD'];
 
@@ -29,6 +43,7 @@ if ($method === 'GET') {
     if ($user['role'] === 'teacher') {
         $profile['sections'] = staffSections($user);
         $profile['section_options'] = SECTIONS;
+        $profile['taken_sections'] = (object) sectionsTakenFrom((int)$user['user_id']);
     }
     jsonSuccess(['profile' => $profile]);
 }
@@ -68,6 +83,8 @@ if ($method === 'PUT') {
     if ($fullName !== null && $fullName !== $currentUser['full_name']) $fullName = checkFullName($fullName);
     if ($email !== null && $email !== $currentUser['email']) $email = checkEmail($email, false);
     $sections = $user['role'] === 'teacher' && array_key_exists('sections', $body) ? checkSections($body['sections']) : null;
+    $taken = $sections === null ? [] : array_values(array_intersect($sections, array_keys(sectionsTakenFrom((int)$user['user_id']))));
+    if ($taken) jsonError(implode(' and ', $taken) . (count($taken) === 1 ? ' already has an Admin. Ask the superadmin to share it with you.' : ' already have Admins. Ask the superadmin to share them with you.'), 409);
 
     // Handle password change if requested
     if (!empty($newPass)) {
