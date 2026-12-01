@@ -19,8 +19,8 @@
     "triangles": 614877
   },
   "circulatory-female": {
-    "bytes": 45032,
-    "described": 8,
+    "bytes": 719496,
+    "described": 143,
     "file": "circulatory-female.glb",
     "fit_median_mm": 4.1,
     "gaps_mm": {
@@ -41,10 +41,17 @@
       "Hip bone.l": 0.0,
       "Hip bone.r": 0.0
     },
-    "parts": 8,
-    "source_triangles": 23386,
+    "parts": 175,
+    "source_triangles": 161528,
     "system": "circulatory",
-    "triangles": 7008
+    "triangles": 145149,
+    "warp": {
+      "anchors": 1860,
+      "controls": 1064,
+      "lambda": 0.15,
+      "nih_fit_median_mm": 4.8
+    },
+    "warped_parts": 167
   },
   "digestive": {
     "bytes": 324720,
@@ -64,6 +71,24 @@
       0.004
     ],
     "triangles": 74552
+  },
+  "digestive-female": {
+    "bytes": 131872,
+    "described": 14,
+    "file": "digestive-female.glb",
+    "gaps_mm": {},
+    "inside": {},
+    "parts": 14,
+    "source_triangles": 31990,
+    "system": "digestive",
+    "triangles": 31990,
+    "warp": {
+      "anchors": 1860,
+      "controls": 1064,
+      "lambda": 0.15,
+      "nih_fit_median_mm": 4.8
+    },
+    "warped_parts": 14
   },
   "endocrine": {
     "bytes": 44164,
@@ -103,6 +128,24 @@
     ],
     "triangles": 73922
   },
+  "lymphatic-female": {
+    "bytes": 147872,
+    "described": 36,
+    "file": "lymphatic-female.glb",
+    "gaps_mm": {},
+    "inside": {},
+    "parts": 48,
+    "source_triangles": 23682,
+    "system": "lymphatic",
+    "triangles": 23682,
+    "warp": {
+      "anchors": 1860,
+      "controls": 1064,
+      "lambda": 0.15,
+      "nih_fit_median_mm": 4.8
+    },
+    "warped_parts": 48
+  },
   "muscular": {
     "bytes": 4955268,
     "described": 545,
@@ -122,6 +165,24 @@
     ],
     "triangles": 991167
   },
+  "muscular-female": {
+    "bytes": 2086620,
+    "described": 178,
+    "file": "muscular-female.glb",
+    "gaps_mm": {},
+    "inside": {},
+    "parts": 219,
+    "source_triangles": 518476,
+    "system": "muscular",
+    "triangles": 518458,
+    "warp": {
+      "anchors": 1860,
+      "controls": 1064,
+      "lambda": 0.15,
+      "nih_fit_median_mm": 4.8
+    },
+    "warped_parts": 219
+  },
   "nervous": {
     "bytes": 2857432,
     "described": 486,
@@ -140,6 +201,24 @@
       0.004
     ],
     "triangles": 562504
+  },
+  "nervous-female": {
+    "bytes": 266344,
+    "described": 59,
+    "file": "nervous-female.glb",
+    "gaps_mm": {},
+    "inside": {},
+    "parts": 79,
+    "source_triangles": 46649,
+    "system": "nervous",
+    "triangles": 46649,
+    "warp": {
+      "anchors": 1860,
+      "controls": 1064,
+      "lambda": 0.15,
+      "nih_fit_median_mm": 4.8
+    },
+    "warped_parts": 79
   },
   "reproductive": {
     "bytes": 58216,
@@ -165,7 +244,7 @@
       "left": 5.6,
       "right": 5.6
     },
-    "bytes": 1181580,
+    "bytes": 1181328,
     "clearance": {
       "Coccyx": 0.0,
       "Hip bone.l": 0.0,
@@ -186,7 +265,13 @@
     "parts": 17,
     "settle_max_mm": 26.5,
     "source_triangles": 344954,
-    "triangles": 103476
+    "triangles": 103473,
+    "warp": {
+      "anchors": 1860,
+      "controls": 1064,
+      "lambda": 0.15,
+      "nih_fit_median_mm": 4.8
+    }
   },
   "respiratory": {
     "bytes": 232888,
@@ -226,6 +311,24 @@
     ],
     "triangles": 417597
   },
+  "skeletal-female": {
+    "bytes": 352204,
+    "described": 77,
+    "file": "skeletal-female.glb",
+    "gaps_mm": {},
+    "inside": {},
+    "parts": 82,
+    "source_triangles": 61453,
+    "system": "skeletal",
+    "triangles": 61453,
+    "warp": {
+      "anchors": 1860,
+      "controls": 1064,
+      "lambda": 0.15,
+      "nih_fit_median_mm": 4.8
+    },
+    "warped_parts": 82
+  },
   "urinary": {
     "bytes": 46616,
     "described": 8,
@@ -246,8 +349,8 @@
     "triangles": 7513
   },
   "urinary-female": {
-    "bytes": 327488,
-    "described": 2,
+    "bytes": 351092,
+    "described": 8,
     "file": "urinary-female.glb",
     "fit_median_mm": 4.8,
     "gaps_mm": {
@@ -263,10 +366,17 @@
       "Vagina": 0.001
     },
     "neck_height_m": 0.8304,
-    "parts": 2,
+    "parts": 8,
     "settle_max_mm": 27.5,
-    "source_triangles": 74508,
+    "source_triangles": 80128,
     "system": "urinary",
-    "triangles": 22350
+    "triangles": 27970,
+    "warp": {
+      "anchors": 1860,
+      "controls": 1064,
+      "lambda": 0.15,
+      "nih_fit_median_mm": 4.8
+    },
+    "warped_parts": 6
   }
 }

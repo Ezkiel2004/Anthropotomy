@@ -19,11 +19,11 @@ Git), from `https://cdn.humanatlas.io/digital-objects/ref-organ/`:
 
 | File | Path | Size | Used for |
 |---|---|---|---|
-| `3d-vh-f-pelvis.glb` | `pelvis-female/v1.3/assets/` | 1.6 MB | fitting the NIH organs into the Z-Anatomy pelvis; the female pelvis |
+| `3d-vh-f-pelvis.glb` | `pelvis-female/v1.3/assets/` | 1.6 MB | fitting the NIH organs into the Z-Anatomy pelvis; the shape the female body warp (`female_warp.py`) bends Z-Anatomy's pelvis into |
 | `3d-vh-f-urinary-bladder.glb` | `urinary-bladder-female/v1.2/assets/` | 0.8 MB | not used (the urinary add-on takes the MRI model's bladder, which comes joined to its urethra) |
 | `3d-vh-f-blood-vasculature.glb` | `blood-vasculature-female/v1.3/assets/` | 17.9 MB | the uterine arteries and veins |
 
-## Pelvis fit test, 2026-11-29: failed, pelvis skipped
+## Pelvis fit test, 2026-11-29: failed, so the pelvis is warped instead
 
 `export_female_addons.py` (system `skeletal`) fits the NIH female hip bones, sacrum and coccyx onto Z-Anatomy's male
 pelvis (iterative closest points with one scale; median residual 4.1 mm) and keeps them only if every Z-Anatomy part
@@ -43,3 +43,8 @@ so no `skeletal-female.glb` was written and the skeletal layer is the same in bo
 Up to 37% of some nerves and sacro-iliac ligaments would lie inside the female bones. A woman's pelvis is wider and
 shallower than the man's that Z-Anatomy's muscles, ligaments and spine were built around, so swapping only the bones
 leaves visible gaps; it would need the surrounding female muscles and ligaments too, which no open model provides.
+
+Since 2026-12-01 the female body uses `tools/blender/female_warp.py` instead: Z-Anatomy's own pelvis is bent into the
+NIH pelvis's shape by one smooth warp that every part near it follows, so nothing is left behind. The warped pelvis
+measures 253 x 144 x 179 mm (NIH female 256 x 149 x 171, Z-Anatomy male 270 x 151 x 215), and all 206 parts touching it
+stay within 1.5 mm.

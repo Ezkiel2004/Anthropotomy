@@ -145,3 +145,19 @@ in female versions of only the parts that differ by sex.
 - Tube radius and path details for the ovarian vessels.
 - Part descriptions for the new parts, in the style of the existing ones.
 - The look of the Male | Female control, using the explorer's existing styles and Phosphor icons only.
+
+## Addendum, 2026-12-01: female proportions by warping the body
+
+The NIH female pelvis failed its fit test (2026-11-29: 6 to 35 mm gaps to Z-Anatomy's femurs, spine, ligaments and
+muscles), so the skeleton first stayed male. The user then asked to test, and build, a warp instead (2026-11-30, "test
+the warp on the pelvis first"; 2026-12-01, "continue").
+
+- `tools/blender/female_warp.py` builds one thin-plate-spline space warp from the exported layer files: Z-Anatomy's hip
+  bones, sacrum and coccyx are pulled onto the NIH female pelvis, while anchors keep the trunk above L3, the legs below
+  mid-thigh and the arms in place. Smoothing 0.15 was chosen from a sweep: no folded part, all 206 parts touching the
+  pelvis within 1.5 mm, pelvis 253 x 144 x 179 mm (female 256 x 149 x 171, male 270 x 151 x 215).
+- Every layer's female add-on now also holds warped copies of that layer's parts the warp moves (`fem_<name>`, each
+  replacing the male part it was made from); new add-ons appear for the systems that had none (skeletal, muscular,
+  nervous, digestive, lymphatic). The female-only parts and the female reproductive layer are warped the same way, so
+  every join they had is kept.
+- Nothing changes in the explorer: the add-on mechanism and the API's `female_model_url` already cover any system.

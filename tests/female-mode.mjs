@@ -96,6 +96,17 @@ await run(async () => {
 check(await run(() => { const p = AnatomyViewer.layerState('circulatory').parts; return !p.get('za_left_testicular_artery').visible && p.get('fem_ovarian_artery_l')?.visible === true; }),
     '10. Female circulatory shows the ovarian artery instead of the testicular one');
 
+// 11. Skeletal: the female pelvis (Z-Anatomy's, warped to the female shape) replaces the male one, and the femur moves
+// with it; a bone far from the pelvis is not replaced.
+await run(async () => {
+    const S = {id: 'skeletal', name: 'Skeletal System', modelUrl: '../system_model/layers/skeletal.glb', femaleModelUrl: '../system_model/layers/skeletal-female.glb', structures: []};
+    await AnatomyViewer.setLayerVisible(S, true);
+});
+check(await run(() => { const p = AnatomyViewer.layerState('skeletal').parts;
+    return !p.get('za_hip_bone_l').visible && p.get('fem_hip_bone_l')?.visible === true && p.get('fem_femur_l')?.visible === true
+        && p.get('za_humerus_l')?.visible === true && !p.get('fem_humerus_l'); }),
+    '11. Female skeletal shows the female-shaped pelvis and femur; the arm bones stay as they are');
+
 // 8. A missing add-on: the male parts stay and the status says why.
 const missing = await open({missingAddon: true});
 await missing.page.evaluate(async () => { await AnatomyViewer.setBodySex('female'); await AnatomyViewer.setLayerVisible(U, true); });

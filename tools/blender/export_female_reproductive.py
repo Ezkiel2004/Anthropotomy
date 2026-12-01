@@ -31,6 +31,10 @@ What the script does:
    the other layers (welded, about 30% of the triangles kept, Draco-compressed) plus texture coordinates;
 6. deletes everything it imported and restores the selection. The .blend file is never saved.
 
+Last, the layer is bent with the rest of the female body by female_warp.py (Z-Anatomy's pelvis takes the shape of the
+NIH female pelvis, and everything near it follows). The unwarped layer is kept as
+system_model/sources/reproductive-female-unwarped.glb, which export_female_addons.py fits its parts around.
+
 The layer also carries both mammary glands (mammary_glands), from "Human Female Breast Anatomy" by docjana
 (Sketchfab, CC BY 4.0; credits in tools/blender/sources/breast/README.md), saved in system_model/sources/breast/.
 """
@@ -46,6 +50,7 @@ from mathutils.kdtree import KDTree
 
 CODE = "reproductive-female"
 HERE = os.path.dirname(globals().get("__file__") or "")
+UNWARPED = os.path.normpath(os.path.join(HERE, "..", "..", "system_model", "sources", "reproductive-female-unwarped.glb"))
 SOURCE = globals().get("FEMALE_SOURCE") or os.path.normpath(os.path.join(HERE, "..", "..", "system_model", "female_reproductive_system.glb"))
 FIT_MESHES = ("Pelvis_Edit_", "Sacrum_Edit_")
 FIT_TARGET = ("Hip bone.l", "Hip bone.r", "Sacrum", "Coccyx")
@@ -507,6 +512,18 @@ def export(out_dir):
         for o in temps:  # the textures use the first set of texture coordinates only
             while len(o.data.uv_layers) > 1:
                 o.data.uv_layers.remove(o.data.uv_layers[-1])
+        # The other female parts are fitted around these organs as they sit in Z-Anatomy's body, so that copy is kept for
+        # export_female_addons.py; the layer itself then follows the female body warp (female_warp.py), like them.
+        tools["export_temps"](temps, UNWARPED, window, view_layer, reduce=True, textured=True)
+        path_w = os.path.join(HERE, "female_warp.py")
+        warp = {"__name__": "female_warp", "__file__": path_w}
+        exec(compile(open(path_w, encoding="utf-8").read(), path_w, "exec"), warp)
+        model, warp_report = warp["build"](temp_col)
+        for o in temps:
+            co = np.empty(len(o.data.vertices) * 3)
+            o.data.vertices.foreach_get("co", co)
+            o.data.vertices.foreach_set("co", warp["apply"](model, co.reshape(-1, 3)).ravel())
+            o.data.update()
         source_tris = tools["export_temps"](temps, path, window, view_layer, reduce=True, textured=True)
         described = sum(1 for o in temps if o["description"])
         parts = sorted(o.name for o in temps)
@@ -526,7 +543,7 @@ def export(out_dir):
     report = {"file": f"{CODE}.glb", "parts": len(temps), "source_triangles": source_tris, "fit_median_mm": round(residual * 1000, 1),
               "inside_before_settling": before_settle, "clearance": clearance, "settle_max_mm": round(float(moved.max()) * 1000, 1),
               "triangles": tools["glb_triangles"](path), "bytes": os.path.getsize(path), "described": described,
-              "breast_fit_mm": breast_fit}
+              "breast_fit_mm": breast_fit, "warp": warp_report}
     tools["write_manifest"](out_dir, {CODE: report})
     print(f"[layers] {CODE}: {report['parts']} parts, {report['triangles']:,} triangles, {report['bytes'] / 1024:.0f} KB")
     return report, parts

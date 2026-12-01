@@ -2,6 +2,10 @@
 (system_model/layers/<system>-female.glb). In Female mode the explorer loads a system's add-on into that system's
 layer and hides the male parts each female part lists in its `replaces` extra, so the male layer files never change.
 
+The female body is Z-Anatomy's body bent by female_warp.py so its pelvis takes the shape of the NIH female pelvis. Each
+add-on therefore holds the female-only parts of its system (below) and a warped copy of every part of that system the
+warp moves (fem_<name>, replacing the male part it was made from).
+
 Sources (credits in tools/blender/sources/<name>/README.md; the downloads live in system_model/sources/, ignored by Git):
 - urinary: "Bony Pelvis, Supply, Organs from MRI" (audreybyrd, CC BY), a woman's pelvis from MRI. Its bladder and
   urethra are one mesh; it is fitted into the Z-Anatomy pelvis by the model's own hip bones and sacrum and cut at the
@@ -11,14 +15,16 @@ Sources (credits in tools/blender/sources/<name>/README.md; the downloads live i
   veins come from the NIH Human Reference Atlas, Visible Human Female (CC BY 4.0), fitted by the NIH pelvis and bent so
   their ends reach into the Z-Anatomy internal iliac vessels and the uterus.
 
-Run with Z-Anatomy.blend open, in the background (the .blend is never saved):
+Run export_female_reproductive.py first (it writes the unwarped female organs these parts are fitted around), then this
+script with Z-Anatomy.blend open, in the background (the .blend is never saved; leave out FEMALE_ADDON_SYSTEMS to export
+every system):
 
     D:/blender.exe -b --factory-startup "D:/Capstone_Model_Backup/Z-Anatomy.blend" --python-expr "p=r'C:/xampp/htdocs/Anthropotomy/tools/blender/export_female_addons.py'; g={'__name__':'__main__','__file__':p,'FEMALE_ADDON_SYSTEMS':'urinary'}; exec(compile(open(p,encoding='utf-8').read(),p,'exec'),g)"
 
 Add 'FEMALE_ADDON_INSPECT': True to print the fit and the joins without exporting.
 
 What the script does for each system:
-1. imports the sources (and the exported female reproductive layer, whose organs the new parts must not overlap)
+1. imports the sources (and the unwarped female reproductive layer, whose organs the new parts must not overlap)
    into a temporary collection and bakes every transform into its meshes;
 2. fits each source onto the Z-Anatomy pelvis with the iterative closest-point fit of export_female_reproductive.py;
 3. builds the female parts, settles them out of the bones and organs around them (the same smooth push the female
@@ -26,7 +32,8 @@ What the script does for each system:
 4. checks every join: a gap over JOIN_TOLERANCE, or more than INSIDE_LIMIT of a part inside a neighbouring bone or
    organ, stops the export with an error before anything is written;
 5. gives each part the material of the male part it replaces and the usual part extras plus sex "female" and
-   replaces [male part ids], exports system_model/layers/<system>-female.glb with the other layers' settings and adds
+   replaces [male part ids], bends the parts with the female warp, adds the warped copies of the system's own parts,
+   exports system_model/layers/<system>-female.glb with the other layers' settings and adds
    its report to manifest.json (with "system" naming the layer it belongs to);
 6. deletes everything it imported and restores the selection.
 """
@@ -36,13 +43,14 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
-from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(globals().get("__file__") or "")
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 SOURCES = os.path.join(ROOT, "system_model", "sources")
 MRI = os.path.join(SOURCES, "pelvis_mri", "scene.gltf")
-FEMALE_LAYER = os.path.join(ROOT, "system_model", "layers", "reproductive-female.glb")
+# The female reproductive layer before the warp (export_female_reproductive.py writes it beside the warped one): the
+# female parts are fitted around its organs in Z-Anatomy's body, then warped with them.
+FEMALE_LAYER = os.path.join(SOURCES, "reproductive-female-unwarped.glb")
 JOIN_TOLERANCE = 0.0015  # metres; the largest export tolerance in manifest.json
 INSIDE_LIMIT = 0.02  # share of a part's vertices allowed inside a neighbouring bone or organ
 FIT_POINTS = 20000  # source points used for a fit
@@ -391,80 +399,40 @@ def build_circulatory(collection, view_layer, inspect):
     return parts, report
 
 
-# Female pelvis: (part id, name, NIH meshes joined into it, replaced Z-Anatomy object). The NIH spongy bone lies inside
-# the compact bone, so only the compact bone is used.
-PELVIS = (
-    ("fem_hip_bone_l", "Hip bone (left)", ("VH_F_ilium_compact_bone_L", "VH_F_ischium_compact_bone_L", "VH_F_pubis_compact_bone_L"), "Hip bone.l"),
-    ("fem_hip_bone_r", "Hip bone (right)", ("VH_F_ilium_compact_bone_R", "VH_F_ischium_compact_bone_R", "VH_F_pubis_compact_bone_R"), "Hip bone.r"),
-    ("fem_sacrum", "Sacrum", ("VH_F_sacrum",), "Sacrum"),
-    ("fem_coccyx", "Coccyx", ("VH_F_coccyx",), "Coccyx"),
-)
-CONTACT = 0.001  # metres; a Z-Anatomy part with a vertex this close to the male pelvis touches it
-CONTACT_SYSTEMS = ("skeletal", "muscular", "nervous", "circulatory")
+warp = load_module("female_warp.py", "female_warp")
+_warp_model = {}
 
 
-def combined_tree(objects):
-    """One BVH tree over the world surfaces of objects."""
-    depsgraph = bpy.context.evaluated_depsgraph_get()
-    verts, polys = [], []
-    for o in objects:
-        evaluated = o.evaluated_get(depsgraph)
-        mesh = evaluated.to_mesh()
-        base = len(verts)
-        verts += [o.matrix_world @ v.co for v in mesh.vertices]
-        polys += [[base + i for i in p.vertices] for p in mesh.polygons]
-        evaluated.to_mesh_clear()
-    return BVHTree.FromPolygons(verts, polys)
+def female_model(collection):
+    """The female body warp (female_warp.py), built once per run."""
+    if "model" not in _warp_model:
+        _warp_model["model"], _warp_model["report"] = warp["build"](collection)
+    return _warp_model["model"]
 
 
-def pelvis_fit(female_parts, view_layer):
-    """Measures how the female pelvis meets every Z-Anatomy part that touches the male one: for each such part, the
-    95th percentile distance from its touching vertices to the female pelvis surface, and the share of its vertices
-    inside the female pelvis. Returns ({part: p95 mm}, {part: inside share})."""
-    male = [bpy.data.objects[n] for *_, n in PELVIS]
-    parts = [o for code in CONTACT_SYSTEMS for o in tools["system_parts"](code) if o not in male]
-    restore = tools["reveal"](parts, view_layer, {c for code in CONTACT_SYSTEMS for c in tools["SYSTEMS"][code][1]})
-    try:
-        view_layer.update()
-        male_pts = np.vstack([female["mesh_points"](o) for o in male])
-        low, high = male_pts.min(0) - CONTACT, male_pts.max(0) + CONTACT
-        male_tree, female_tree = combined_tree(male), combined_tree(female_parts)
-        female_pts = np.vstack([vertices(o) for o in female_parts])
-        female_solid = (female_tree, (female_pts.min(0), female_pts.max(0)))
-        gaps, inside = {}, {}
-        for o in parts:
-            corners = np.array([o.matrix_world @ Vector(c) for c in o.bound_box])
-            if (corners.max(0) < low).any() or (corners.min(0) > high).any():
-                continue
-            pts = female["mesh_points"](o)
-            near = pts[((pts >= low) & (pts <= high)).all(1)]
-            touching = [p for p in near if male_tree.find_nearest(Vector(p), CONTACT)[0] is not None]
-            if not touching:
-                continue
-            distances = [female_tree.find_nearest(Vector(p))[3] for p in touching]
-            gaps[o.name] = round(float(np.percentile(distances, 95)) * 1000, 2)
-            inside[o.name] = round(female["inside_share"](pts[::3], female_solid), 3)
-        return gaps, inside
-    finally:
-        restore()
-
-
-def build_skeletal(collection, view_layer, inspect):
-    pelvis, _, residual = fit_hra(collection, view_layer)
+def warped_layer_parts(code, model, collection, exclude):
+    """Warped copies of the parts of layers/<code>.glb that the female warp moves, except those in exclude (male parts
+    a female part already replaces). Each becomes fem_<name> and replaces the male part it was made from. The layer
+    file is already reduced, so the copies are only welded; their normals are recomputed from the warped shape."""
     parts = []
-    for pid, name, meshes, replaced in PELVIS:
-        obj = join_meshes([o for o in pelvis if o.name.startswith(meshes)], pid, collection)
-        obj.data.materials.append(material_of(replaced))
-        tag_female(obj, pid, "skeletal", name, [f"za_{replaced.lower().replace(' ', '_').replace('.', '_')}"])
-        parts.append(obj)
-    gaps, inside = pelvis_fit(parts, view_layer)
-    worst = sorted(gaps.items(), key=lambda item: -item[1])[:10]
-    print("[female] pelvis fit, worst contacts (p95 mm):", worst)
-    print("[female] pelvis fit, most inside:", sorted(inside.items(), key=lambda item: -item[1])[:10])
-    return parts, {"fit_median_mm": round(residual * 1000, 1), "contacts": len(gaps), "gaps_mm": gaps, "inside": inside}
+    for pid, o in warp["layer_parts"](code, collection, shading="SMOOTH").items():
+        pts = vertices(o)
+        if pid in exclude or not warp["region"](model, pts).any():
+            continue
+        moved = warp["apply"](model, pts)
+        if np.linalg.norm(moved - pts, axis=1).max() < warp["MOVED"]:
+            continue
+        set_vertices(o, moved)
+        new = "fem_" + pid.removeprefix("za_")
+        o.name, o["part_id"], o["sex"], o["replaces"] = new, new, "female", [pid]
+        tools["web_modifiers"](o, 1.0)
+        parts.append(o)
+    return parts
 
 
-BUILDERS = {"urinary": build_urinary, "circulatory": build_circulatory, "skeletal": build_skeletal}
+BUILDERS = {"urinary": build_urinary, "circulatory": build_circulatory}
+# Every layer the female warp can reach. A layer with nothing near the pelvis gets no add-on.
+SYSTEMS = ("skeletal", "muscular", "circulatory", "nervous", "lymphatic", "digestive", "urinary", "respiratory", "endocrine")
 
 
 def check(report):
@@ -488,14 +456,24 @@ def export(code, out_dir, inspect=False):
     name = f"{code}-female"
     path = os.path.join(out_dir, f"{name}.glb")
     try:
-        parts, report = BUILDERS[code](temp_col, view_layer, inspect)
+        model = female_model(temp_col)
+        parts, report = BUILDERS[code](temp_col, view_layer, inspect) if code in BUILDERS else ([], {"gaps_mm": {}, "inside": {}})
         problems = check(report)
         print(f"[female] {name}: {report}")
         if inspect:
             return report
         if problems:
             raise RuntimeError(f"{name} not exported: {'; '.join(problems)}")
+        # The female parts were fitted into Z-Anatomy's body; the warp moves them with the rest of the female body.
+        for o in parts:
+            set_vertices(o, warp["apply"](model, vertices(o)))
+        warped = warped_layer_parts(code, model, temp_col, {r for o in parts for r in o["replaces"]})
+        if not parts and not warped:
+            print(f"[female] {name}: nothing near the pelvis, no add-on")
+            return None
+        parts += warped
         source_tris = tools["export_temps"](parts, path, window, view_layer, reduce=True, textured=False)
+        report.update({"warp": _warp_model["report"], "warped_parts": len(warped)})
         report.update({"file": f"{name}.glb", "system": code, "parts": len(parts), "source_triangles": source_tris,
                        "triangles": tools["glb_triangles"](path), "bytes": os.path.getsize(path),
                        "described": sum(1 for o in parts if o["description"])})
@@ -518,5 +496,5 @@ def export(code, out_dir, inspect=False):
 
 if __name__ == "__main__":
     out = globals().get("LAYER_EXPORT_DIR") or os.path.join(ROOT, "system_model", "layers")
-    codes = [c.strip() for c in globals().get("FEMALE_ADDON_SYSTEMS", "urinary").split(",") if c.strip()]
+    codes = [c.strip() for c in globals().get("FEMALE_ADDON_SYSTEMS", ",".join(SYSTEMS)).split(",") if c.strip()]
     FEMALE_ADDON_REPORT = {c: export(c, out, bool(globals().get("FEMALE_ADDON_INSPECT"))) for c in codes}
