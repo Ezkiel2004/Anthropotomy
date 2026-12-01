@@ -73,11 +73,12 @@ function emailAnnouncement(int $announcementId): string {
     $a = $db->fetchOne("SELECT a.*, u.full_name AS teacher_name FROM announcements a JOIN users u ON u.user_id = a.teacher_id WHERE a.announcement_id = ?", [$announcementId]);
     if (!$a || !$a['is_published'] || $a['emailed_at']) return '';
 
-    $sql = "SELECT u.email FROM users u JOIN student_profiles sp ON sp.user_id = u.user_id
-            WHERE u.role = 'student' AND u.is_active = 1 AND u.email IS NOT NULL AND u.email <> ''";
-    $params = [];
-    if ($a['audience'] !== 'all') { $sql .= " AND sp.section = ?"; $params[] = substr($a['audience'], 8); }
-    $emails = array_filter(array_column($db->fetchAll($sql, $params), 'email'), fn($e) => filter_var($e, FILTER_VALIDATE_EMAIL));
+    $rows = $db->fetchAll(
+        "SELECT u.email FROM users u JOIN announcements a ON a.announcement_id = ?
+         WHERE u.role = 'student' AND u.is_active = 1 AND u.email IS NOT NULL AND u.email <> '' AND " . announcementReachesSql('a', 'u.user_id'),
+        [$announcementId]
+    );
+    $emails = array_filter(array_column($rows, 'email'), fn($e) => filter_var($e, FILTER_VALIDATE_EMAIL));
     if (!$emails) return ' No students in this audience have an email address yet.';
 
     $scheme = requestIsHttps() ? 'https://' : 'http://';

@@ -22,9 +22,7 @@ if ($method === 'GET') {
     $pinned   = isset($_GET['pinned']) ? (int)$_GET['pinned'] : null;
 
     if ($user['role'] === 'student') {
-        // Students see only published announcements intended for them
-        $secCode = studentAudience((int)$user['user_id']);
-
+        // Students see only published announcements that reach them (announcementReachesSql)
         $sql = "SELECT a.announcement_id, a.teacher_id, a.title, a.body, a.category, a.audience,
                        a.is_pinned, a.is_published, a.created_at, a.updated_at,
                        u.full_name AS teacher_name,
@@ -33,8 +31,8 @@ if ($method === 'GET') {
                 JOIN users u ON u.user_id = a.teacher_id
                 LEFT JOIN announcement_reads ar ON ar.announcement_id = a.announcement_id AND ar.user_id = ?
                 WHERE a.is_published = 1
-                  AND (a.audience = 'all' OR a.audience = ?) ";
-        $params = [$user['user_id'], $secCode];
+                  AND " . announcementReachesSql('a', (string)(int)$user['user_id']) . " ";
+        $params = [$user['user_id']];
 
         if ($category) {
             $sql .= " AND a.category = ? ";
@@ -59,7 +57,7 @@ if ($method === 'GET') {
                        (SELECT COUNT(DISTINCT ar.user_id) FROM announcement_reads ar WHERE ar.announcement_id = a.announcement_id) AS reads_count
                 FROM announcements a
                 JOIN users u ON u.user_id = a.teacher_id
-                WHERE 1=1 ";
+                WHERE " . ($user['role'] === 'superadmin' ? '1=1' : 'a.teacher_id = ' . (int)$user['user_id']) . " ";
         $params = [];
 
         if ($category) {
@@ -79,7 +77,8 @@ if ($method === 'GET') {
         $announcements = $db->fetchAll($sql, $params);
 
         // Overall statistics
-        $totalStudents = (int)($db->fetchOne("SELECT COUNT(*) AS c FROM student_profiles")['c'] ?? 0);
+        $totalStudents = (int)($db->fetchOne("SELECT COUNT(*) AS c FROM users WHERE role = 'student' AND " . supervisedSql($user, 'user_id'))['c'] ?? 0);
+        $possibleReads = 0;
         $totalAnnouncements = count($announcements);
         $pinnedCount = 0;
         $totalReads = 0;
@@ -91,24 +90,18 @@ if ($method === 'GET') {
             $ann['is_published']     = (bool)$ann['is_published'];
             $ann['reads_count']      = (int)$ann['reads_count'];
 
-            // Target students count for this specific audience
-            if ($ann['audience'] === 'all') {
-                $ann['target_count'] = $totalStudents;
-            } else {
-                // Match the exact section name stored in the audience key.
-                $secSuffix = str_starts_with($ann['audience'], 'section:') ? substr($ann['audience'], 8) : '';
-                $ann['target_count'] = (int)($db->fetchOne(
-                    "SELECT COUNT(*) AS c FROM student_profiles WHERE section = ?",
-                    [$secSuffix]
-                )['c'] ?? 0);
-            }
+            // The students this announcement reaches
+            $ann['target_count'] = (int)$db->fetchOne(
+                "SELECT COUNT(*) AS c FROM users u JOIN announcements a ON a.announcement_id = ? WHERE u.role = 'student' AND " . announcementReachesSql('a', 'u.user_id'),
+                [$ann['announcement_id']]
+            )['c'];
+            $possibleReads += $ann['target_count'];
 
             if ($ann['is_pinned']) $pinnedCount++;
             $totalReads += $ann['reads_count'];
         }
         unset($ann);
 
-        $possibleReads = $totalAnnouncements * ($totalStudents ?: 1);
         $readRate = $possibleReads > 0 ? round(($totalReads / $possibleReads) * 100) : 0;
 
         jsonSuccess([
@@ -138,8 +131,8 @@ if ($method === 'POST') {
     $validCats = ['general', 'lesson', 'quiz', 'urgent', 'event'];
     if (!in_array($category, $validCats)) $category = 'general';
 
-    // Audience: 'all' or 'section_<name>' (dynamically generated from student sections in DB)
-    validateAudience($audience);
+    // Audience: 'all' or 'section:<name>'; an Admin reaches only their own students either way
+    validateAudience($audience, $user);
 
     $db->query(
         "INSERT INTO announcements (teacher_id, title, body, category, audience, is_pinned, is_published, created_at)
@@ -166,7 +159,7 @@ if ($method === 'PUT') {
     $body = getJsonBody();
 
     $id = (int)requireField($body, 'announcement_id', 'Announcement ID');
-    $existing = $db->fetchOne("SELECT * FROM announcements WHERE announcement_id = ?", [$id]);
+    $existing = $db->fetchOne("SELECT * FROM announcements WHERE announcement_id = ? AND (? OR teacher_id = ?)", [$id, (int)($user['role'] === 'superadmin'), $user['user_id']]);
     if (!$existing) {
         jsonError('Announcement not found.', 404);
     }
@@ -176,7 +169,7 @@ if ($method === 'PUT') {
     $bodyText = isset($body['body']) ? trim($body['body']) : $existing['body'];
     $category = $body['category'] ?? $existing['category'];
     $audience = $body['audience'] ?? $existing['audience'];
-    if (isset($body['audience']) && $body['audience'] !== $existing['audience']) validateAudience($audience);
+    if (isset($body['audience']) && $body['audience'] !== $existing['audience']) validateAudience($audience, $user);
     $isPinned = isset($body['is_pinned']) ? (int)(bool)$body['is_pinned'] : (int)$existing['is_pinned'];
     $isPub    = isset($body['is_published']) ? (int)(bool)$body['is_published'] : (int)$existing['is_published'];
 
@@ -208,7 +201,8 @@ if ($method === 'DELETE') {
         jsonError('Valid Announcement ID required.', 422);
     }
 
-    $db->query("DELETE FROM announcements WHERE announcement_id = ?", [$id]);
+    $deleted = $db->query("DELETE FROM announcements WHERE announcement_id = ? AND (? OR teacher_id = ?)", [$id, (int)($user['role'] === 'superadmin'), $user['user_id']]);
+    if (!$deleted->rowCount()) jsonError('Announcement not found.', 404);
 
     jsonSuccess(['deleted_id' => $id], 'Announcement deleted successfully.');
 }

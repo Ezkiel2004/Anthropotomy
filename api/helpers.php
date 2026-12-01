@@ -88,14 +88,27 @@ function gradingPolicy(): array {
     return $policy;
 }
 
-function studentAudience(int $userId): string {
-    $profile = Database::getInstance()->fetchOne('SELECT section FROM student_profiles WHERE user_id=?', [$userId]);
-    return $profile ? 'section:' . $profile['section'] : '';
+/**
+ * SQL condition: announcement $ann (a table alias) reaches the student whose user_id is the SQL expression $studentId.
+ * Its audience ('all' or 'section:<name>') must take in the student's section, and an Admin's announcement reaches only
+ * the sections that Admin supervises, so an Admin's 'all' means all of their students. The superadmin's reaches everyone.
+ * Used for the student's list, notifications, emails and the staff page's target counts, so they always agree.
+ */
+function announcementReachesSql(string $ann, string $studentId): string {
+    return "EXISTS (SELECT 1 FROM student_profiles reach_sp JOIN users reach_author ON reach_author.user_id = $ann.teacher_id
+                    WHERE reach_sp.user_id = $studentId
+                      AND ($ann.audience = 'all' OR $ann.audience = CONCAT('section:', reach_sp.section))
+                      AND (reach_author.role = 'superadmin' OR reach_sp.section IN (SELECT section FROM teacher_sections WHERE teacher_id = $ann.teacher_id)))";
 }
 
-function validateAudience(string $audience): void {
+/** An Admin may address 'all' (their students) or one of their sections; the superadmin any section on the roster. */
+function validateAudience(string $audience, array $user): void {
     if ($audience === 'all') return;
-    if (!str_starts_with($audience, 'section:') || !Database::getInstance()->fetchOne('SELECT profile_id FROM student_profiles WHERE section=? LIMIT 1', [substr($audience, 8)])) jsonError('Choose a section from the current student roster.', 422);
+    $section = str_starts_with($audience, 'section:') ? substr($audience, 8) : null;
+    $ok = $user['role'] === 'superadmin'
+        ? $section !== null && Database::getInstance()->fetchOne('SELECT profile_id FROM student_profiles WHERE section=? LIMIT 1', [$section])
+        : in_array($section, staffSections($user), true);
+    if (!$ok) jsonError('Choose one of your sections.', 422);
 }
 
 function studentQuestions(array $questions): array {

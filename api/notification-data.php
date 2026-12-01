@@ -2,9 +2,8 @@
 function notificationData(array $user, Database $db): array {
     $read = array_column($db->fetchAll('SELECT notification_key FROM notification_receipts WHERE user_id=?', [$user['user_id']]), 'notification_key');
     $notifications = [];
-    $scope = $user['role'] === 'student' ? "AND (a.audience='all' OR a.audience=?)" : '';
+    $scope = $user['role'] === 'student' ? 'AND ' . announcementReachesSql('a', (string)(int)$user['user_id']) : '';
     $params = [$user['user_id']];
-    if ($scope !== '') $params[] = studentAudience((int)$user['user_id']);
     $announcements = $db->fetchAll("SELECT a.*, ar.read_id FROM announcements a LEFT JOIN announcement_reads ar ON ar.announcement_id=a.announcement_id AND ar.user_id=? WHERE a.is_published=1 $scope ORDER BY a.is_pinned DESC, a.created_at DESC LIMIT 20", $params);
     foreach ($announcements as $ann) {
         $key = 'announcement:' . $ann['announcement_id'];

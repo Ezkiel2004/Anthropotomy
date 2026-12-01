@@ -166,6 +166,9 @@ Auth.requireAuthSync('teacher');
 
 let allAnnouncements = [];
 window._sectionLabels = {};
+// An Admin's announcements reach only their own students (api/helpers.php announcementReachesSql).
+const allLabel = Auth.getUser()?.role === 'superadmin' ? 'All Students' : 'All My Students';
+document.querySelectorAll('input[value="all"]').forEach(input => { input.nextSibling.textContent = ' ' + allLabel; });
 
 // Load sections from DB and populate audience radio buttons dynamically
 async function loadSections() {
@@ -272,7 +275,7 @@ function renderCardHtml(a, isPinned) {
     event: 'Event',
     general: 'General'
   };
-  const audienceLabels = { all: 'All Students', ...window._sectionLabels };
+  const audienceLabels = { all: allLabel, ...window._sectionLabels };
 
   const badgeClass = badgeColors[a.category] || 'badge-secondary';
   const badgeLabel = categoryLabels[a.category] || 'General';
