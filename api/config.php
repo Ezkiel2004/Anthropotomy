@@ -4,7 +4,7 @@ requireMethod('GET', 'PUT');
 $db = Database::getInstance();
 $keys = ['school_name', 'academic_year', 'department', 'subject', 'grade_level', 'recovery_contact', 'grade_a', 'grade_b', 'grade_c', 'grade_d', 'passing_score', 'support_score'];
 if ($_SERVER['REQUEST_METHOD'] === 'PUT') {
-    requireTeacher();
+    requireSuperadmin(); // grading, school year and recovery contact are school-wide
     $body = getJsonBody();
     $combined = array_replace(schoolSettings(), $body);
     $previous = 101;
@@ -32,6 +32,8 @@ foreach ($db->fetchAll('SELECT setting_key, setting_value FROM app_settings') as
 }
 if ($settings['academic_year'] === '') $settings['academic_year'] = currentSchoolYear();
 foreach (gradingPolicy() as $key => $value) if ($settings[$key] === '') $settings[$key] = (string)(0 + $value);
-$settings['sections'] = SECTIONS;
+// A signed-in Admin sees only their own sections, so every section picker in the portal lists just those.
+$viewer = Auth::getCurrentUser();
+$settings['sections'] = ($viewer['role'] ?? '') === 'teacher' ? staffSections($viewer) : SECTIONS;
 $settings['system_count'] = (int)$db->fetchOne('SELECT COUNT(*) AS n FROM body_systems WHERE is_active = 1')['n'];
 jsonSuccess($settings);

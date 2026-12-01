@@ -64,7 +64,7 @@ if ($method === 'GET') {
     }
 
     // Role-based status filter: teachers see all, students see only published
-    $statusFilter = ($user && in_array($user['role'], ['teacher', 'admin']))
+    $statusFilter = ($user && in_array($user['role'], ['teacher', 'superadmin']))
         ? "AND m.status IN ('draft','published','archived')"
         : "AND m.status = 'published'";
 
@@ -86,7 +86,7 @@ if ($method === 'GET') {
         $params
     );
 
-    $isTeacherView   = $user && in_array($user['role'], ['teacher', 'admin']);
+    $isTeacherView   = $user && in_array($user['role'], ['teacher', 'superadmin']);
     $lessonsByModule = [];
     $materialCounts  = [];
     if ($isTeacherView && $modules) {

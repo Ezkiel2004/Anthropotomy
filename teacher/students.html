@@ -21,7 +21,7 @@
 <div class="app-layout">
 
   <!-- Sidebar -->
-  <aside class="sidebar" id="sidebar" data-portal="teacher" aria-label="Teacher portal"><script src="../assets/js/sidebar.js?v=20261118-logo3"></script></aside>
+  <aside class="sidebar" id="sidebar" data-portal="teacher" aria-label="Teacher portal"><script src="../assets/js/sidebar.js?v=20261201-roles1"></script></aside>
 
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
@@ -117,6 +117,8 @@
           </div>
         </div>
       </div>
+
+      <p id="sectionAdmins" style="margin:0 0 var(--space-3);font-size:0.8125rem;color:var(--text-muted);" hidden></p>
 
       <!-- Students Table -->
       <div class="card">
@@ -221,13 +223,14 @@
   </div>
 </div>
 
-<script src="../assets/js/app.js?v=20261112-greet1"></script>
+<script src="../assets/js/app.js?v=20261201-roles1"></script>
 <script>
 'use strict';
 Auth.requireAuthSync('teacher');
 
 let allStudents = [];
 let availableSections = [];
+let sectionAdmins = null; // superadmin only: who supervises each section
 let currentStatusFilter = 'all';
 let selectedStudent = null;
 
@@ -245,6 +248,7 @@ async function loadStudents() {
 
     allStudents = result.data.students || [];
     availableSections = result.data.sections || [];
+    sectionAdmins = result.data.section_admins;
     dataLoaded = true;
 
     // Update stats
@@ -263,6 +267,10 @@ async function loadStudents() {
     secSelect.replaceChildren(...availableSections.map(sec => new Option(sec, sec)));
     if (availableSections.includes(chosen)) secSelect.value = chosen;
 
+    if (!availableSections.length) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:3rem;color:var(--text-muted);">No sections are assigned to you yet. Ask the superadmin to assign your sections.</td></tr>`;
+      return;
+    }
     filterStudents();
   } catch (err) {
     console.error(err);
@@ -329,6 +337,10 @@ function filterStudents() {
   let filtered = [...allStudents];
 
   filtered = filtered.filter(s => s.section === selectedSection);
+
+  const adminLine = document.getElementById('sectionAdmins');
+  adminLine.hidden = !sectionAdmins;
+  if (sectionAdmins) adminLine.textContent = sectionAdmins[selectedSection] ? `${selectedSection} is supervised by ${sectionAdmins[selectedSection].join(', ')}.` : `No Admin supervises ${selectedSection} yet. Assign one on the Admins page.`;
 
   if (currentStatusFilter !== 'all') {
     filtered = filtered.filter(s => {

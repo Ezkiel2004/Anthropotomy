@@ -261,21 +261,50 @@ function requireLogin(): array {
  */
 function requireRole(string $role): array {
     $user = requireLogin();
-    if ($user['role'] !== $role && $user['role'] !== 'admin') {
+    if ($user['role'] !== $role && $user['role'] !== 'superadmin') {
         jsonError('Access denied. Insufficient permissions.', 403);
     }
     return $user;
 }
 
 /**
- * Require the user to be a teacher or admin.
+ * Require staff: an Admin (role 'teacher') or the superadmin.
  */
 function requireTeacher(): array {
     $user = requireLogin();
-    if ($user['role'] !== 'teacher' && $user['role'] !== 'admin') {
+    if ($user['role'] !== 'teacher' && $user['role'] !== 'superadmin') {
         jsonError('Access denied. Teacher privileges required.', 403);
     }
     return $user;
+}
+
+/** Superadmin only: the Admin accounts and school-wide settings. */
+function requireSuperadmin(): array {
+    $user = requireLogin();
+    if ($user['role'] !== 'superadmin') jsonError('Access denied. Superadmin privileges required.', 403);
+    return $user;
+}
+
+/**
+ * SQL condition: $column (a student's user_id) is one of this staff member's students. The superadmin has every
+ * student; an Admin has the students in the sections a superadmin assigned them. The id is cast to int, so the
+ * condition goes straight into a query.
+ */
+function supervisedSql(array $user, string $column): string {
+    if ($user['role'] === 'superadmin') return '1=1';
+    return "$column IN (SELECT sup_sp.user_id FROM student_profiles sup_sp JOIN teacher_sections sup_ts ON sup_ts.section = sup_sp.section WHERE sup_ts.teacher_id = " . (int) $user['user_id'] . ')';
+}
+
+/** Answers 404 unless $studentId is one of this staff member's students. */
+function requireSupervised(array $user, int $studentId): void {
+    if (!Database::getInstance()->fetchOne("SELECT user_id FROM users WHERE user_id = ? AND role = 'student' AND " . supervisedSql($user, 'user_id'), [$studentId])) jsonError('Student not found.', 404);
+}
+
+/** The sections a staff member works with, in SECTIONS order: all of them for the superadmin, their own for an Admin. */
+function staffSections(array $user): array {
+    if ($user['role'] === 'superadmin') return SECTIONS;
+    $mine = array_column(Database::getInstance()->fetchAll('SELECT section FROM teacher_sections WHERE teacher_id = ?', [$user['user_id']]), 'section');
+    return array_values(array_intersect(SECTIONS, $mine));
 }
 
 /**
@@ -507,14 +536,14 @@ const STUDY_COLUMNS = "COALESCE(sps.study_days_week, 0) AS study_days_week,
 
 /**
  * Study time on each of the last $days days, oldest first: [['date' => 'Y-m-d', 'minutes' => n, 'students' => n], ...].
- * For one student, or for every student when $studentId is null (minutes summed, students counted).
+ * For one student, or for every student when $studentId is null (minutes summed, students counted), limited by $scope (supervisedSql on student_id).
  */
-function studyCalendar(?int $studentId, int $days = 28): array {
+function studyCalendar(?int $studentId, int $days = 28, string $scope = '1=1'): array {
     $db = Database::getInstance();
     $rows = $db->fetchAll(
         "SELECT study_date, SUM(active_secs) AS secs, COUNT(*) AS students
          FROM study_days
-         WHERE (? IS NULL OR student_id = ?) AND study_date > CURDATE() - INTERVAL ? DAY
+         WHERE (? IS NULL OR student_id = ?) AND $scope AND study_date > CURDATE() - INTERVAL ? DAY
          GROUP BY study_date",
         [$studentId, $studentId, $days]
     );

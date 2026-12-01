@@ -7,7 +7,7 @@
  */
 
 require_once __DIR__ . '/helpers.php';
-requireTeacher();
+$user = requireTeacher(); // an Admin's report covers only their own students (supervisedSql)
 
 $db = Database::getInstance();
 foreach ($db->fetchAll("SELECT user_id FROM users WHERE role='student'") as $studentRow) _updateProgressSummary((int)$studentRow['user_id'], $db);
@@ -25,7 +25,7 @@ $students = $db->fetchAll(
      FROM users u
      JOIN student_profiles sp ON sp.user_id = u.user_id
      LEFT JOIN student_progress_summary sps ON sps.student_id = u.user_id
-     WHERE u.role = 'student'
+     WHERE u.role = 'student' AND " . supervisedSql($user, 'u.user_id') . "
      ORDER BY (sps.avg_quiz_score IS NOT NULL) DESC, sps.avg_quiz_score DESC, sps.study_days_month DESC, u.full_name ASC"
 );
 
@@ -135,11 +135,11 @@ if (isset($_GET['format']) && strtolower($_GET['format']) === 'csv') {
 
 // 1. Overall Metrics
 $totalQuizzes = (int)($db->fetchOne("SELECT COUNT(*) AS c FROM assessments WHERE status = 'active'")['c'] ?? 0);
-$totalSubmissions = (int)($db->fetchOne("SELECT COUNT(DISTINCT sub.student_id, sub.assessment_id) AS c FROM assessment_submissions sub JOIN assessments a ON a.assessment_id=sub.assessment_id JOIN users u ON u.user_id=sub.student_id WHERE sub.status IN ('submitted','graded') AND a.status='active' AND u.is_active=1")['c'] ?? 0);
+$totalSubmissions = (int)($db->fetchOne("SELECT COUNT(DISTINCT sub.student_id, sub.assessment_id) AS c FROM assessment_submissions sub JOIN assessments a ON a.assessment_id=sub.assessment_id JOIN users u ON u.user_id=sub.student_id WHERE sub.status IN ('submitted','graded') AND a.status='active' AND u.is_active=1 AND " . supervisedSql($user, 'sub.student_id'))['c'] ?? 0);
 $possibleSubmissions = max(1, $totalQuizzes * max(1, $totalStudents));
 $submissionRate = round(($totalSubmissions / $possibleSubmissions) * 100, 1);
 
-$avgScoreRow = $db->fetchOne("SELECT AVG(avg_quiz_score) AS avg_s FROM student_progress_summary WHERE avg_quiz_score IS NOT NULL");
+$avgScoreRow = $db->fetchOne("SELECT AVG(avg_quiz_score) AS avg_s FROM student_progress_summary WHERE avg_quiz_score IS NOT NULL AND " . supervisedSql($user, 'student_id'));
 $classAvgScore = $avgScoreRow['avg_s'] !== null ? round((float)$avgScoreRow['avg_s'], 1) : null;
 
 $passedCount = 0;
@@ -164,7 +164,7 @@ $sections = $db->fetchAll(
      FROM student_profiles sp
      JOIN users u ON u.user_id = sp.user_id
      LEFT JOIN student_progress_summary sps ON sps.student_id = u.user_id
-     WHERE u.role = 'student'
+     WHERE u.role = 'student' AND " . supervisedSql($user, 'u.user_id') . "
      GROUP BY sp.section
      ORDER BY avg_score DESC"
 );
@@ -186,13 +186,13 @@ $systemScores = $db->fetchAll(
             COUNT(sub.submission_id) AS total_attempts
      FROM body_systems bs
      LEFT JOIN assessments a ON a.system_id = bs.system_id
-     LEFT JOIN assessment_submissions sub ON sub.assessment_id = a.assessment_id AND sub.status IN ('submitted','graded')
+     LEFT JOIN assessment_submissions sub ON sub.assessment_id = a.assessment_id AND sub.status IN ('submitted','graded') AND " . supervisedSql($user, 'sub.student_id') . "
      WHERE bs.is_active = 1
      GROUP BY bs.system_id
      ORDER BY bs.sort_order ASC"
 );
 
-$scoreTrend = $db->fetchAll("SELECT DATE(submitted_at) AS day, ROUND(AVG(score),1) AS score FROM assessment_submissions WHERE status IN ('submitted','graded') GROUP BY DATE(submitted_at) ORDER BY day DESC LIMIT 14");
+$scoreTrend = $db->fetchAll("SELECT DATE(submitted_at) AS day, ROUND(AVG(score),1) AS score FROM assessment_submissions WHERE status IN ('submitted','graded') AND " . supervisedSql($user, 'student_id') . " GROUP BY DATE(submitted_at) ORDER BY day DESC LIMIT 14");
 $scoreTrend = array_reverse($scoreTrend);
 jsonSuccess([
     'system_count' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM body_systems WHERE is_active = 1')['c'] ?? 0),

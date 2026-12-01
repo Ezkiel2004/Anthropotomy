@@ -32,6 +32,7 @@ if (!$submission) {
 if ($user['role'] === 'student' && (int)$submission['student_id'] !== (int)$user['user_id']) {
     jsonError('Unauthorized to view this submission.', 403);
 }
+if ($user['role'] !== 'student') requireSupervised($user, (int)$submission['student_id']);
 
 // Fetch question responses
 $responses = $db->fetchAll(

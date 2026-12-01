@@ -39,9 +39,8 @@ if ($isStudent) {
     $profile = $db->fetchOne('SELECT section FROM student_profiles WHERE user_id = ?', [$user['user_id']]);
     $section = (string) ($profile['section'] ?? '');
 } else {
-    requireTeacher();
     $section = $_GET['section'] ?? null;
-    if (!is_string($section) || !in_array($section, SECTIONS, true)) jsonError('Choose a section.', 422);
+    if (!is_string($section) || !in_array($section, staffSections(requireTeacher()), true)) jsonError('Choose one of your sections.', 422);
 }
 
 // Monday 00:00 of this week in the database's time zone, the same clock that stamps played_at.

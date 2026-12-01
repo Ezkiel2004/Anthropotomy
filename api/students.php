@@ -10,7 +10,7 @@
  */
 
 require_once __DIR__ . '/helpers.php';
-requireTeacher();
+$user = requireTeacher(); // an Admin works only with the students in their sections (supervisedSql)
 
 $db     = Database::getInstance();
 foreach ($db->fetchAll("SELECT user_id FROM users WHERE role='student'") as $studentRow) _updateProgressSummary((int)$studentRow['user_id'], $db);
@@ -34,7 +34,7 @@ if ($method === 'GET') {
              FROM users u
              JOIN student_profiles sp ON sp.user_id = u.user_id
              LEFT JOIN student_progress_summary sps ON sps.student_id = u.user_id
-             WHERE u.user_id = ? AND u.role = 'student'",
+             WHERE u.user_id = ? AND u.role = 'student' AND " . supervisedSql($user, 'u.user_id'),
             [$id]
         );
 
@@ -61,7 +61,7 @@ if ($method === 'GET') {
     }
 
     // Filter list
-    $where  = ["u.role = 'student'"];
+    $where  = ["u.role = 'student'", supervisedSql($user, 'u.user_id')];
     $params = [];
 
     if (!empty($_GET['section'])) {
@@ -123,14 +123,21 @@ if ($method === 'GET') {
         }
     }
 
-    // Available sections for filter dropdowns
-    // Official sections first, then any older section still on a student record.
-    $legacy = array_column($db->fetchAll("SELECT DISTINCT section FROM student_profiles WHERE section != '' ORDER BY section"), 'section');
-    $sections = array_values(array_unique([...SECTIONS, ...$legacy]));
+    // Available sections for filter dropdowns. An Admin gets their own; the superadmin gets the official sections,
+    // then any older section still on a student record, and who supervises each one.
+    $sections = staffSections($user);
+    $sectionAdmins = null;
+    if ($user['role'] === 'superadmin') {
+        $legacy = array_column($db->fetchAll("SELECT DISTINCT section FROM student_profiles WHERE section != '' ORDER BY section"), 'section');
+        $sections = array_values(array_unique([...SECTIONS, ...$legacy]));
+        $sectionAdmins = [];
+        foreach ($db->fetchAll("SELECT ts.section, u.full_name FROM teacher_sections ts JOIN users u ON u.user_id = ts.teacher_id AND u.is_active = 1 ORDER BY u.full_name") as $row) $sectionAdmins[$row['section']][] = $row['full_name'];
+    }
 
     jsonSuccess([
         'students' => $students,
         'sections' => $sections,
+        'section_admins' => $sectionAdmins,
         'system_count' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM body_systems WHERE is_active = 1')['c'] ?? 0),
     ]);
 }
@@ -146,7 +153,7 @@ if ($method === 'POST') {
     $password  = checkPassword($body['password'] ?? null);
     $email     = checkEmail($body['email'] ?? null, false) ?: null;
     $grade     = GRADE_LEVEL;
-    if (!in_array($section, SECTIONS, true)) jsonError('Choose one of the class sections.', 422);
+    if (!in_array($section, staffSections($user), true)) jsonError('Choose one of your class sections.', 422);
     $guardian  = optionalField($body, 'guardian_name', null);
     $contact   = checkContactNo($body['contact_no'] ?? null, false) ?: null;
     $schoolYear = requireField($body, 'school_year', 'School year');
@@ -191,6 +198,7 @@ if ($method === 'POST') {
 if ($method === 'PUT') {
     $id   = getIdParam();
     $body = getJsonBody();
+    requireSupervised($user, $id);
 
     $student = $db->fetchOne("SELECT * FROM users WHERE user_id = ? AND role = 'student'", [$id]);
     if (!$student) jsonError('Student not found.', 404);
@@ -208,7 +216,7 @@ if ($method === 'PUT') {
     if ($email !== $student['email']) $email = checkEmail($email, false) ?: null;
     $section  = optionalField($body, 'section', null);
     $grade    = null;
-    if ($section !== null && !in_array($section, SECTIONS, true)) jsonError('Choose one of the class sections.', 422);
+    if ($section !== null && !in_array($section, staffSections($user), true)) jsonError('Choose one of your class sections.', 422);
     $guardian = optionalField($body, 'guardian_name', null);
     $contact  = optionalField($body, 'contact_no', null);
     if ($contact !== null) $contact = checkContactNo($contact, false);
@@ -235,6 +243,7 @@ if ($method === 'PUT') {
 // ── DELETE: Deactivate student ──────────────────────────────────
 if ($method === 'DELETE') {
     $id = getIdParam();
+    requireSupervised($user, $id);
     $db->query("UPDATE users SET is_active = 0 WHERE user_id = ? AND role = 'student'", [$id]);
     jsonSuccess(null, 'Student deactivated successfully.');
 }

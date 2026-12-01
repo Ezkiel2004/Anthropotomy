@@ -16,7 +16,7 @@
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/../database/preview.php';
 $viewer    = requireLogin();
-$isTeacher = in_array($viewer['role'], ['teacher', 'admin'], true);
+$isTeacher = in_array($viewer['role'], ['teacher', 'superadmin'], true);
 
 $db     = Database::getInstance();
 $method = $_SERVER['REQUEST_METHOD'];
@@ -93,7 +93,7 @@ if ($method === 'GET') {
     if (Auth::getCurrentUser()['role'] === 'student' && !$db->fetchOne("SELECT module_id FROM modules WHERE module_id=? AND status='published'", [$moduleId])) jsonError('Module unavailable.', 403);
 
     $user   = Auth::getCurrentUser();
-    $statusFilter = ($user && in_array($user['role'], ['teacher', 'admin']))
+    $statusFilter = ($user && in_array($user['role'], ['teacher', 'superadmin']))
         ? "" : "AND l.status = 'published'";
 
     $lessons = $db->fetchAll(

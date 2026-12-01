@@ -89,7 +89,7 @@ if ($method === 'PUT') {
     }
 
     // Teacher profile specific updates
-    if ($user['role'] === 'teacher' || $user['role'] === 'admin') {
+    if ($user['role'] === 'teacher' || $user['role'] === 'superadmin') {
         $department = optionalField($body, 'department');
         $subject    = optionalField($body, 'subject');
         if ($department !== null || $subject !== null) {

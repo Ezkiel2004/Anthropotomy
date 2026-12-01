@@ -2,12 +2,15 @@
 'use strict';
 (() => {
     const host=document.currentScript.parentElement;
+    // The cached sign-in (app.js); only shapes the menu, the server checks every request.
+    let superadmin=false;
+    try{superadmin=JSON.parse(sessionStorage.getItem('anthropotomy_user'))?.role==='superadmin';}catch{}
     const templates={
         teacher: `<div class="sidebar-logo">
       <div class="sidebar-logo-icon"><img src="../assets/brand/mark-96.png?v=20261118-logo3" alt="" width="36" height="36"/></div>
       <div class="sidebar-logo-text">
         <div class="sidebar-logo-name">Anthropotomy</div>
-        <div class="sidebar-logo-sub">Teacher Portal</div>
+        <div class="sidebar-logo-sub">${superadmin?'Superadmin':'Teacher Portal'}</div>
       </div>
     </div>
 
@@ -40,7 +43,11 @@
       </a>
 
       <div class="nav-section-label">Management</div>
-      <a class="nav-item" href="monitoring.html" data-tooltip="Monitoring">
+${superadmin?`      <a class="nav-item" href="admins.html" data-tooltip="Admins">
+        <span class="nav-icon"><svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#user-circle"/></svg></span>
+        <span class="nav-label">Admins</span>
+      </a>
+`:''}      <a class="nav-item" href="monitoring.html" data-tooltip="Monitoring">
         <span class="nav-icon"><svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#pulse"/></svg></span>
         <span class="nav-label">Monitoring</span>
       </a>

@@ -49,7 +49,7 @@ function initAuth() {
     .then(response => (response.ok ? response.json() : null))
     .then(result => {
       if (!result?.success || !result.data) return reveal();
-      location.replace(`${['teacher', 'admin'].includes(result.data.role) ? 'teacher' : 'student'}/dashboard.html`);
+      location.replace(`${['teacher', 'superadmin'].includes(result.data.role) ? 'teacher' : 'student'}/dashboard.html`);
     })
     .catch(reveal);
 }

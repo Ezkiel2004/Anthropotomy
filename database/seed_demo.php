@@ -45,7 +45,7 @@ if (in_array('--remove', $argv, true)) { removeDemo($db, $root); exit(0); }
 if ($db->fetchOne('SELECT 1 FROM app_settings WHERE setting_key = ?', [DEMO_KEY])) removeDemo($db, $root);
 
 $teacher = $db->fetchOne("SELECT user_id FROM users WHERE username = 'demoteacher'")
-    ?? $db->fetchOne("SELECT user_id FROM users WHERE role IN ('admin','teacher') ORDER BY user_id LIMIT 1");
+    ?? $db->fetchOne("SELECT user_id FROM users WHERE role IN ('superadmin','teacher') ORDER BY user_id LIMIT 1");
 if (!$teacher) { fwrite(STDERR, "No teacher account to own the demo.\n"); exit(1); }
 $tid = (int)$teacher['user_id'];
 $sys = array_column($db->fetchAll('SELECT system_id, system_code FROM body_systems'), 'system_id', 'system_code');

@@ -117,7 +117,7 @@ if ($method === 'GET') {
                 JOIN users u ON u.user_id = l.student_id
                 JOIN student_profiles sp ON sp.user_id = l.student_id
                 JOIN body_systems bs ON bs.system_id = l.system_id
-                WHERE 1=1 ";
+                WHERE " . supervisedSql(requireTeacher(), 'l.student_id') . " ";
         $params = [];
 
         if ($studentId) {

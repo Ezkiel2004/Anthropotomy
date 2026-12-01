@@ -34,6 +34,7 @@ if (isset($_GET['id'])) {
     if ($user['role'] === 'student' && (int)$sub['student_id'] !== (int)$user['user_id']) {
         jsonError('Unauthorized.', 403);
     }
+    if ($user['role'] !== 'student') requireSupervised($user, (int)$sub['student_id']);
 
     $responses = $db->fetchAll(
         "SELECT ar.*, q.question_text, q.question_type, q.points,
@@ -55,9 +56,10 @@ if (isset($_GET['id'])) {
 // ── Score History List ──────────────────────────────────────────
 $targetStudentId = $user['user_id'];
 
-if ($user['role'] === 'teacher' || $user['role'] === 'admin') {
+if ($user['role'] === 'teacher' || $user['role'] === 'superadmin') {
     if (isset($_GET['student_id'])) {
         $targetStudentId = (int) $_GET['student_id'];
+        requireSupervised($user, $targetStudentId);
     } else {
         // Teacher viewing all recent submissions
         $allSubs = $db->fetchAll(
@@ -69,7 +71,7 @@ if ($user['role'] === 'teacher' || $user['role'] === 'admin') {
              LEFT JOIN body_systems bs ON bs.system_id = a.system_id
              JOIN users u ON u.user_id = sub.student_id
              JOIN student_profiles sp ON sp.user_id = sub.student_id
-             WHERE sub.status IN ('submitted', 'graded')
+             WHERE sub.status IN ('submitted', 'graded') AND " . supervisedSql($user, 'sub.student_id') . "
              ORDER BY sub.submitted_at DESC
              LIMIT 100"
         );

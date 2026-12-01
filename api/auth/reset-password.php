@@ -7,10 +7,10 @@ if (($body['action'] ?? '') === 'request') {
     $contact = schoolSettings()['recovery_contact'] ?? '';
     jsonSuccess(null, $contact !== '' ? 'Contact ' . $contact . ' to recover your account.' : 'Please contact your teacher to recover your account.');
 }
-requireTeacher();
+$user = requireTeacher();
 $id = (int)requireField($body, 'student_id');
 $password = checkPassword($body['new_password'] ?? null);
 $db = Database::getInstance();
-if (!$db->fetchOne("SELECT user_id FROM users WHERE user_id=? AND role='student'", [$id])) jsonError('Student not found.', 404);
+requireSupervised($user, $id);
 $db->query('UPDATE users SET password_hash=? WHERE user_id=?', [password_hash($password, PASSWORD_BCRYPT), $id]);
 jsonSuccess(null, 'Student password updated.');

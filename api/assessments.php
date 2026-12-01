@@ -156,6 +156,8 @@ if ($method === 'GET') {
             END AS my_status";
     }
 
+    // Staff see attempts by their own students; a student's row has no class stats (unset below), so 1=1 there.
+    $subScope = $user['role'] === 'student' ? '1=1' : supervisedSql($user, 'sub.student_id');
     $assessments = $db->fetchAll(
         "SELECT a.assessment_id, a.module_id, a.title, a.instructions,
                 a.time_limit_mins, a.passing_score, a.max_attempts, a.status, a.due_date,
@@ -168,7 +170,7 @@ if ($method === 'GET') {
          FROM assessments a
          LEFT JOIN body_systems bs ON bs.system_id = a.system_id
          LEFT JOIN questions q     ON q.assessment_id = a.assessment_id
-         LEFT JOIN assessment_submissions sub ON sub.assessment_id = a.assessment_id
+         LEFT JOIN assessment_submissions sub ON sub.assessment_id = a.assessment_id AND {$subScope}
          {$studentJoin}
          WHERE {$whereSql}
          GROUP BY a.assessment_id

@@ -12,8 +12,8 @@ if (!$username || !$name || !$teacherId || !$password || strlen($password) < 8) 
 $db = Database::getInstance(); $pdo = $db->getConnection();
 $pdo->beginTransaction();
 try {
-    $id = $db->insert('users', ['username'=>$username,'full_name'=>$name,'password_hash'=>password_hash($password,PASSWORD_BCRYPT),'role'=>'teacher']);
+    $id = $db->insert('users', ['username'=>$username,'full_name'=>$name,'password_hash'=>password_hash($password,PASSWORD_BCRYPT),'role'=>'superadmin']);
     $db->insert('teacher_profiles', ['user_id'=>$id,'teacher_id'=>$teacherId,'subject'=>'']);
     $pdo->commit();
-    echo "Teacher account created. No demo credentials were installed.\n";
+    echo "Superadmin account created (it adds the Admins on teacher/admins.html). No demo credentials were installed.\n";
 } catch (Throwable $error) { $pdo->rollBack(); fwrite(STDERR, "Teacher creation failed; no partial account saved. Check that the username and teacher ID are unique.\n"); exit(1); }

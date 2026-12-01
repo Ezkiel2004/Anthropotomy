@@ -17,7 +17,7 @@ require_once __DIR__ . '/../database/preview.php';
 $user   = requireLogin();
 $db     = Database::getInstance();
 $method = $_SERVER['REQUEST_METHOD'];
-$isTeacher = in_array($user['role'], ['teacher', 'admin'], true);
+$isTeacher = in_array($user['role'], ['teacher', 'superadmin'], true);
 
 define('FILE_STORE', __DIR__ . '/../storage/files/');
 const FILE_TYPES = [ // extension => [content type, first bytes]

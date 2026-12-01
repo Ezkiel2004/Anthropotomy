@@ -4,6 +4,8 @@
 
 An interactive anatomy learning system with teacher and student portals. Application data is read from PHP APIs backed by MySQL/MariaDB. Student records, lessons, assessment results, school settings, anatomy descriptions, model URLs, achievement goals, and report grading thresholds are stored in the database.
 
+**Three kinds of account** (`users.role`). The **superadmin** (`superadmin`) sees every student and every page, and on **Admins** (`teacher/admins.html`) adds the Admins, ticks the sections each one supervises, resets their passwords and deactivates them; it also flags sections and students no Admin supervises yet. An **Admin** (`teacher`) uses the teacher portal, but every student list, profile, score, report, dashboard figure, leaderboard and password reset covers only the students in their sections (`supervisedSql()` in `api/helpers.php`). Modules, lessons and assessments stay shared by all staff. A **student** (`student`) sees and edits only their own account and work.
+
 ## Start using this installation
 
 1. Start Apache and MySQL in XAMPP, then open http://localhost/Prototype2/. That is the public landing page; choose **Sign in**, or go straight to http://localhost/Prototype2/login.html.
@@ -146,7 +148,7 @@ Requires PHP 8.1 or newer, PDO MySQL, fileinfo, mbstring, Apache and MySQL/Maria
 & C:/xampp/php/php.exe database/schema.php
 ~~~
 
-4. For a new installation only, set ANTHROPOTOMY_BOOTSTRAP_USERNAME, ANTHROPOTOMY_BOOTSTRAP_NAME, ANTHROPOTOMY_BOOTSTRAP_TEACHER_ID and ANTHROPOTOMY_BOOTSTRAP_PASSWORD in the process environment, then run database/create_teacher.php with PHP. Remove the password variable afterward. Existing installations do not need a new teacher account.
+4. For a new installation only, set ANTHROPOTOMY_BOOTSTRAP_USERNAME, ANTHROPOTOMY_BOOTSTRAP_NAME, ANTHROPOTOMY_BOOTSTRAP_TEACHER_ID and ANTHROPOTOMY_BOOTSTRAP_PASSWORD in the process environment, then run database/create_teacher.php with PHP. It creates the superadmin, who then adds each Admin (teacher) and the sections they supervise on the Admins page. Remove the password variable afterward. Existing installations do not need a new account: the migration makes the old admin account, or else the first teacher, the superadmin.
 5. For future non-destructive schema upgrades run database/migrate.php with PHP.
 
 Maintenance scripts are CLI-only. The root .htaccess denies web access to database/, tools/, tests/, storage/ and every dot-folder (.git, .runtime); uploads/.htaccess stops uploaded files running as PHP. Do not run reset or cleanup scripts as routine setup. Never use a production database for integration tests.

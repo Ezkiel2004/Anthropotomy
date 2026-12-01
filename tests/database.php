@@ -15,7 +15,7 @@ $root->exec("CREATE DATABASE `$name` CHARACTER SET utf8mb4");
 require __DIR__ . '/../database/schema.php';
 $db = Database::getInstance();
 $password = bin2hex(random_bytes(16));
-$id = $db->insert('users', ['username'=>'fixture-teacher','password_hash'=>password_hash($password,PASSWORD_BCRYPT),'role'=>'teacher','full_name'=>'Test Teacher']);
+$id = $db->insert('users', ['username'=>'fixture-teacher','password_hash'=>password_hash($password,PASSWORD_BCRYPT),'role'=>'superadmin','full_name'=>'Test Teacher']);
 $db->insert('teacher_profiles', ['user_id'=>$id,'teacher_id'=>'TEST-TEACHER','subject'=>'Test Subject']);
 file_put_contents(__DIR__ . '/../.runtime/test-access.json', json_encode(['username'=>'fixture-teacher','password'=>$password]));
 echo "Isolated test database ready.\n";

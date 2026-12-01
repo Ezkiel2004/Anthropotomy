@@ -30,10 +30,10 @@ try {
     backupWrite($handle, "SET FOREIGN_KEY_CHECKS=1;\n");
     if (!fflush($handle)) throw new RuntimeException('Unable to flush backup.');
     fclose($handle);
-    $teachersBefore = $pdo->query("SELECT user_id, password_hash FROM users WHERE role IN ('teacher','admin') ORDER BY user_id")->fetchAll();
+    $teachersBefore = $pdo->query("SELECT user_id, password_hash FROM users WHERE role IN ('teacher','superadmin') ORDER BY user_id")->fetchAll();
     $students = $pdo->exec("DELETE FROM users WHERE role='student'");
     $lessons = $pdo->exec('DELETE FROM lessons');
-    $teachersAfter = $pdo->query("SELECT user_id, password_hash FROM users WHERE role IN ('teacher','admin') ORDER BY user_id")->fetchAll();
+    $teachersAfter = $pdo->query("SELECT user_id, password_hash FROM users WHERE role IN ('teacher','superadmin') ORDER BY user_id")->fetchAll();
     if ($teachersBefore !== $teachersAfter) throw new RuntimeException('Teacher preservation check failed.');
     $pdo->commit();
     echo "Removed $students student accounts and $lessons lessons. Teacher/admin accounts preserved: " . count($teachersAfter) . ".\nBackup: $backup\n";

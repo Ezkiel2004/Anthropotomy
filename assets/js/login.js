@@ -65,7 +65,7 @@ async function request(path, body) {
     if (!response.ok || !result.success) throw new Error(result.message || 'Unable to complete your request. Please try again.');
     return result;
 }
-function destination(role) { return `${APP_BASE}/${['teacher','admin'].includes(role) ? 'teacher' : 'student'}/dashboard.html`; }
+function destination(role) { return `${APP_BASE}/${['teacher','superadmin'].includes(role) ? 'teacher' : 'student'}/dashboard.html`; }
 // Sign-in result pop-up: success opens the dashboard a moment later; a failure waits for OK.
 function loginResult(ok, message) {
     byId('loginResultIcon').setAttribute('href', 'assets/icons/interface.svg?v=20261112-icons5#' + (ok ? 'check-circle' : 'warning-circle'));

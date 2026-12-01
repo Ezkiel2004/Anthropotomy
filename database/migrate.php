@@ -140,4 +140,21 @@ if ($retired !== '1') {
 // are never sent the original. Teachers switch it on per file; only Office files with a preview are affected.
 addColumnIfMissing($pdo, 'lessons', 'allow_download', 'TINYINT(1) NOT NULL DEFAULT 0');
 addColumnIfMissing($pdo, 'teacher_files', 'allow_download', 'TINYINT(1) NOT NULL DEFAULT 0');
+// Three kinds of account: superadmin (everything), teacher (shown as "Admin": only the students in their sections) and student.
+// The old 'admin' role already had every right, so it becomes superadmin.
+$roleType = $pdo->query("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'role'")->fetchColumn();
+if (!str_contains($roleType, 'superadmin')) {
+ $pdo->exec("ALTER TABLE users MODIFY role ENUM('student','teacher','admin','superadmin') NOT NULL DEFAULT 'student'");
+ $pdo->exec("UPDATE users SET role = 'superadmin' WHERE role = 'admin'");
+ $pdo->exec("ALTER TABLE users MODIFY role ENUM('student','teacher','superadmin') NOT NULL DEFAULT 'student'");
+ // Until now every teacher saw every student. If no admin account became superadmin, the first active teacher
+ // (the account database/create_teacher.php made) does, so the school is never locked out of its students.
+ if (!$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'superadmin'")->fetchColumn()) $pdo->exec("UPDATE users SET role = 'superadmin' WHERE role = 'teacher' AND is_active = 1 ORDER BY user_id LIMIT 1");
+}
+// The sections each Admin supervises (set by a superadmin on teacher/admins.html). A section may have more than one Admin.
+$pdo->exec("CREATE TABLE IF NOT EXISTS teacher_sections (
+ teacher_id INT UNSIGNED NOT NULL, section VARCHAR(60) NOT NULL,
+ PRIMARY KEY(teacher_id, section), KEY(section),
+ FOREIGN KEY(teacher_id) REFERENCES users(user_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
 echo "Schema migration complete. Existing accounts and learning records preserved.\n";

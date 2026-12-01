@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admins | Anthropotomy</title>
+  <meta name="theme-color" content="#121212"/>
+  <link rel="preload" href="../assets/fonts/bungee-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin/>
+  <link rel="preload" href="../assets/fonts/plus-jakarta-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin/>
+  <link rel="icon" href="../favicon.ico?v=20261118-logo3" sizes="16x16 32x32 48x48"/>
+  <link rel="stylesheet" href="../assets/css/global.css?v=20261112-dialogs1"/>
+  <link rel="stylesheet" href="../assets/css/sidebar.css?v=20261112-rail1"/>
+  <link rel="stylesheet" href="../assets/css/teacher.css?v=20261016-stage4"/>
+  <link rel="stylesheet" href="../assets/css/teacher-dashboard.css?v=20261112-title1"/>
+  <link rel="stylesheet" href="../assets/css/teacher-portal.css?v=20261016-stage4"/>
+  <link rel="stylesheet" href="../assets/css/stage-portal.css?v=20261112-title1"/>
+  <link rel="stylesheet" href="../assets/css/minimal-portal.css?v=20261112-expl1"/>
+  <script type="module" src="../assets/js/portal-motion.js?v=20261026-fullcard"></script>
+  <style>
+    .section-picks { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+    .section-picks label { display:inline-flex; align-items:center; gap:6px; font-size:0.8125rem; color:var(--text-secondary); cursor:pointer; }
+  </style>
+</head>
+<body class="teacher-dashboard stage-portal">
+<div class="app-layout">
+
+  <aside class="sidebar" id="sidebar" data-portal="teacher" aria-label="Teacher portal"><script src="../assets/js/sidebar.js?v=20261201-roles1"></script></aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <main class="main-content" id="mainContent">
+    <header class="topbar">
+      <button class="topbar-toggle" id="sidebarToggle"><svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#list"/></svg></button>
+      <div class="topbar-breadcrumb">
+        <span class="breadcrumb-item">Superadmin</span><span class="breadcrumb-sep">/</span>
+        <span class="breadcrumb-current">Admins</span>
+      </div>
+      <div class="topbar-actions">
+        <div style="position:relative;">
+          <button class="notif-btn" id="notifBtn" aria-label="Notifications">
+            <svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#bell"/></svg>
+            <span class="notif-dot"></span>
+          </button>
+          <div class="notif-dropdown" id="notifDropdown" style="display:none;">
+            <div class="notif-header"><span>Notifications</span><a href="#" style="font-size:0.75rem;color:var(--brand);">Mark all read</a></div>
+            <div class="notif-list"></div>
+            <div class="notif-footer"><a href="announcements.html">View all notifications</a></div>
+          </div>
+        </div>
+        <div class="topbar-user">
+          <div class="avatar" style="width:32px;height:32px;font-size:0.7rem;"></div>
+          <div>
+            <div class="topbar-user-name"></div>
+            <div class="topbar-user-role"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1>Admins</h1>
+          <p>Each Admin handles the students in the sections you tick. You see every student; an Admin sees only theirs.</p>
+        </div>
+        <div class="page-header-right">
+          <button class="btn btn-primary btn-sm" onclick="openModal('addAdminModal')">
+            <svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#plus"/></svg>
+            Add Admin
+          </button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-info"><div class="stat-value" id="statAdmins">0</div><div class="stat-label">Active Admins</div></div></div>
+        <div class="stat-card"><div class="stat-info"><div class="stat-value" id="statUnsupervised">0</div><div class="stat-label">Students Without an Admin</div></div></div>
+      </div>
+      <p class="notice" id="uncoveredNotice" hidden></p>
+
+      <div class="card">
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Admin</th><th>Sections</th><th>Students</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="adminTbody"><tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted);">Loading admins…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="addAdminModal" style="display:none;" onclick="if(event.target===this)closeModal('addAdminModal')">
+  <div class="modal-box" style="width:min(95%,520px);">
+    <div class="modal-header">
+      <h3>Add an Admin</h3>
+      <button class="modal-close" onclick="closeModal('addAdminModal')" aria-label="Close dialog"><svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#x-circle"/></svg></button>
+    </div>
+    <form id="addAdminForm" onsubmit="addAdmin(event)">
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:var(--space-4);">
+        <div class="form-group"><label for="addName">Full Name *</label><div class="input-wrapper"><input type="text" id="addName" required maxlength="120" pattern="\p{L}[\p{L}\p{M} .'’\-]{1,119}" title="Use letters, spaces, periods, apostrophes or hyphens (2 to 120 characters)."/></div></div>
+        <div class="form-group"><label for="addUsername">Username *</label><div class="input-wrapper"><input type="text" id="addUsername" required maxlength="50" pattern="[A-Za-z0-9_.\-]{3,50}" title="Use 3–50 letters, numbers, periods, underscores or hyphens." autocomplete="off"/></div></div>
+        <div class="form-group"><label for="addPassword">Password *</label><div class="input-wrapper"><input type="password" id="addPassword" required minlength="8" autocomplete="new-password"/></div></div>
+        <div class="form-group"><label for="addEmail">Email Address</label><div class="input-wrapper"><input type="email" id="addEmail"/></div></div>
+        <fieldset class="form-group" style="border:0;padding:0;margin:0;"><legend style="margin-bottom:var(--space-2);">Sections they supervise</legend><div class="section-picks" id="addSections"></div></fieldset>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addAdminModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary"><svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#floppy-disk"/></svg> Save Admin</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="../assets/js/app.js?v=20261201-roles1"></script>
+<script>
+'use strict';
+Auth.requireAuthSync('superadmin');
+let sections = [], admins = [];
+
+async function api(method, query, body) {
+  const res = await fetch(`${API_BASE}/admins.php${query}`, {method, credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: body && JSON.stringify(body)});
+  const result = await res.json();
+  if (!result.success) throw new Error(result.message);
+  return result;
+}
+
+const picks = (name, chosen, onchange = '') => sections.map(sec =>
+  `<label><input type="checkbox" name="${name}" value="${escHtml(sec)}"${chosen.includes(sec) ? ' checked' : ''}${onchange}/> ${escHtml(sec)}</label>`).join('');
+
+async function loadAdmins() {
+  const tbody = document.getElementById('adminTbody');
+  try {
+    const {data} = await api('GET', '');
+    sections = data.sections;
+    admins = data.admins;
+    document.getElementById('addSections').innerHTML = picks('addSection', []);
+    document.getElementById('statAdmins').textContent = data.admins.filter(a => a.is_active).length;
+    document.getElementById('statUnsupervised').textContent = data.unsupervised_students;
+    const notice = document.getElementById('uncoveredNotice');
+    notice.hidden = !data.uncovered_sections.length;
+    notice.textContent = `No active Admin supervises ${data.uncovered_sections.join(', ')}. Only you see those students until you tick the section for an Admin.`;
+    tbody.innerHTML = data.admins.length ? data.admins.map(a => `
+      <tr>
+        <td><div style="font-weight:600;color:var(--text-primary);">${escHtml(a.full_name)}</div><div style="font-size:0.75rem;color:var(--text-muted);">@${escHtml(a.username)}${a.email ? ' · ' + escHtml(a.email) : ''}</div></td>
+        <td><div class="section-picks">${picks('sec' + a.user_id, a.sections, ` onchange="saveSections(${a.user_id})"`)}</div></td>
+        <td style="font-weight:600;">${a.student_count}</td>
+        <td>${a.is_active ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-error">Inactive</span>'}</td>
+        <td style="display:flex;gap:var(--space-2);flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="resetPassword(${a.user_id})">Reset Password</button>
+          <button class="btn btn-secondary btn-sm" onclick="setActive(${a.user_id}, ${!a.is_active})">${a.is_active ? 'Deactivate' : 'Activate'}</button>
+        </td>
+      </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted);">No Admins yet. Add one and tick the sections they supervise.</td></tr>';
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--error);">${escHtml(err.message || 'Unable to load admins.')}</td></tr>`;
+  }
+}
+
+const checked = name => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(box => box.value);
+
+async function saveSections(id) {
+  try { await api('PUT', `?id=${id}`, {sections: checked('sec' + id)}); showToast('Sections saved.', 'success'); }
+  catch (err) { showToast(err.message, 'error'); }
+  loadAdmins();
+}
+
+async function setActive(id, active) {
+  try { await api('PUT', `?id=${id}`, {is_active: active}); showToast(active ? 'Admin activated.' : 'Admin deactivated. They can no longer sign in.', 'success'); }
+  catch (err) { showToast(err.message, 'error'); }
+  loadAdmins();
+}
+
+async function resetPassword(id) {
+  const name = admins.find(a => a.user_id === id)?.full_name || 'this Admin';
+  const password = await promptToast({title: 'Reset password?', message: `Set a new password for ${name}. They use it the next time they sign in.`, label: 'New password', type: 'password', autocomplete: 'new-password', confirmText: 'Reset password', cancelText: 'Cancel', validate: value => value.length < 8 ? 'Use at least 8 characters.' : ''});
+  if (password === null) return;
+  try { await api('PUT', `?id=${id}`, {password}); showToast('Password updated.', 'success'); }
+  catch (err) { showToast(err.message, 'error'); }
+}
+
+async function addAdmin(e) {
+  e.preventDefault();
+  const value = id => document.getElementById(id).value;
+  try {
+    await api('POST', '', {full_name: value('addName'), username: value('addUsername'), password: value('addPassword'), email: value('addEmail'), sections: checked('addSection')});
+    showToast('Admin account created.', 'success');
+    e.target.reset();
+    closeModal('addAdminModal');
+    loadAdmins();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+loadAdmins();
+</script>
+</body>
+</html>

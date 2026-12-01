@@ -56,7 +56,7 @@ const Auth = {
             sessionStorage.setItem('anthropotomy_user', JSON.stringify(user));
 
             // Role check
-            if (role && user.role !== role && user.role !== 'admin') {
+            if (role && user.role !== role && user.role !== 'superadmin') {
                 this._redirectToLogin();
                 return null;
             }
@@ -68,7 +68,7 @@ const Auth = {
         } catch (err) {
             // Server unreachable — fall back to cached session for development
             console.warn('[Anthropotomy] Server session check failed, using cached session:', err.message);
-            if (cached && role && cached.role !== role && cached.role !== 'admin') {
+            if (cached && role && cached.role !== role && cached.role !== 'superadmin') {
                 this._redirectToLogin();
                 return null;
             }
@@ -83,7 +83,7 @@ const Auth = {
      */
     requireAuthSync(role) {
         const user = this.getUser();
-        if (!user || (role && user.role !== role && user.role !== 'admin')) {
+        if (!user || (role && user.role !== role && user.role !== 'superadmin')) {
             this._redirectToLogin();
             throw new AuthRedirect();
         }

@@ -286,7 +286,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `user_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `username` varchar(50) NOT NULL,
   `password_hash` varchar(255) NOT NULL,
-  `role` enum('student','teacher','admin') NOT NULL DEFAULT 'student',
+  `role` enum('student','teacher','superadmin') NOT NULL DEFAULT 'student',
   `full_name` varchar(120) NOT NULL,
   `email` varchar(150) DEFAULT NULL,
   `profile_pic` varchar(255) DEFAULT NULL,
