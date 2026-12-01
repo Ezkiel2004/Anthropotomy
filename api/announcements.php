@@ -172,6 +172,10 @@ if ($method === 'PUT') {
     if (isset($body['audience']) && $body['audience'] !== $existing['audience']) validateAudience($audience, $user);
     $isPinned = isset($body['is_pinned']) ? (int)(bool)$body['is_pinned'] : (int)$existing['is_pinned'];
     $isPub    = isset($body['is_published']) ? (int)(bool)$body['is_published'] : (int)$existing['is_published'];
+    // An Admin may change only who their announcement reaches; its wording, category, pin and status stay as posted.
+    if ($user['role'] === 'teacher') {
+        [$title, $bodyText, $category, $isPinned, $isPub] = [$existing['title'], $existing['body'], $existing['category'], (int)$existing['is_pinned'], (int)$existing['is_published']];
+    }
 
     $db->query(
         "UPDATE announcements

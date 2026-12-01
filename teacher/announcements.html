@@ -132,6 +132,7 @@
     <div class="modal-header"><h3>Edit announcement</h3><button class="modal-close" onclick="closeModal('editAnnouncementModal')" aria-label="Close dialog"><svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#x-circle"/></svg></button></div>
     <div class="modal-body">
       <input type="hidden" id="editAnnoId"/>
+      <p id="editLockNote" hidden style="margin:0 0 var(--space-4);font-size:0.8125rem;color:var(--text-muted);">You can change only who sees this announcement. To change its wording, delete it and post a new one.</p>
       <div style="display:flex;flex-direction:column;gap:var(--space-4);">
         <div class="form-group"><label>Title</label><div class="input-wrapper"><input type="text" id="editAnnoTitle"/></div></div>
         <div class="form-group"><label>Category</label>
@@ -168,6 +169,8 @@ let allAnnouncements = [];
 window._sectionLabels = {};
 // An Admin's announcements reach only their own students (api/helpers.php announcementReachesSql).
 const allLabel = Auth.getUser()?.role === 'superadmin' ? 'All Students' : 'All My Students';
+// An Admin edits only an announcement's audience (api/announcements.php PUT); the superadmin edits everything.
+const contentLocked = Auth.getUser()?.role !== 'superadmin';
 document.querySelectorAll('input[value="all"]').forEach(input => { input.nextSibling.textContent = ' ' + allLabel; });
 
 // Load sections from DB and populate audience radio buttons dynamically
@@ -306,9 +309,9 @@ function renderCardHtml(a, isPinned) {
           <span>${escHtml(a.teacher_name || 'Teacher')} • <strong style="color:var(--brand);">${readsText}</strong></span>
         </div>
         <div style="display:flex;gap:var(--space-2);">
-          <button class="btn btn-secondary btn-sm" onclick="togglePin(${a.announcement_id}, ${a.is_pinned ? 1 : 0})">
+          ${contentLocked ? '' : `<button class="btn btn-secondary btn-sm" onclick="togglePin(${a.announcement_id}, ${a.is_pinned ? 1 : 0})">
             ${a.is_pinned ? 'Unpin' : 'Pin'}
-          </button>
+          </button>`}
           <button class="btn btn-secondary btn-sm" onclick="openEditModal(${a.announcement_id})"><svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#pencil-simple"/></svg> Edit</button>
           <button class="btn btn-secondary btn-sm" onclick="deleteAnnouncement(${Number(a.announcement_id)})" title="Delete Announcement" style="color:var(--error);"><svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#trash"/></svg> Delete</button>
         </div>
@@ -395,6 +398,9 @@ function openEditModal(id) {
 
   const audRadio = document.querySelector(`input[name="editAudience"][value="${ann.audience}"]`);
   if (audRadio) audRadio.checked = true;
+
+  document.getElementById('editLockNote').hidden = !contentLocked;
+  document.querySelectorAll('#editAnnoTitle, #editAnnoMessage, #editAnnoPin, input[name="editAnnoType"]').forEach(field => { field.disabled = contentLocked; });
 
   openModal('editAnnouncementModal');
 }
