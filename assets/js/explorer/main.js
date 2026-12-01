@@ -288,7 +288,8 @@ function createChip(system) {
     const dot = document.createElement('span'); dot.className = 'system-chip__dot'; dot.style.setProperty('--system-color', system.color || '#64748b');
     const text = document.createElement('span'); text.className = 'system-chip__text';
     const name = document.createElement('span'); name.className = 'system-chip__name';
-    name.textContent = system.name + (teacherExplorer && !studentPreview && !system.isActive ? ' (hidden)' : '');
+    // The Male | Female buttons already say whose body it is, so the toggle reads just "Reproductive System".
+    name.textContent = system.name.replace(/^(Male|Female) (?=Reproductive)/, '') + (teacherExplorer && !studentPreview && !system.isActive ? ' (hidden)' : '');
     const status = document.createElement('span'); status.className = 'system-chip__status';
     text.append(name, status);
     const toggle = document.createElement('span'); toggle.className = 'system-chip__switch'; toggle.setAttribute('aria-hidden', 'true');
