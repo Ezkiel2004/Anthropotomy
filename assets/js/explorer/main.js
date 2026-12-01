@@ -7,7 +7,7 @@ import * as viewer from './viewer.js?v=20261129-body1';
 import {initPanel, setOpen, isOpen, togglePanel, renderHeader, renderPanel, renderAbout, renderSelection, renderClusters} from './panel.js?v=20261201-about2';
 import {icon} from './icons.js';
 import {mergeSystem} from './data.js';
-import {factsFor, aboutPart} from './part-facts.js?v=20261201-about3';
+import {factsFor, aboutPart} from './part-facts.js?v=20261201-about4';
 import {shortcutAction, stageState, panelDefault, inCluster} from './format.js?v=20261102-cluster1';
 
 const $ = id => document.getElementById(id);

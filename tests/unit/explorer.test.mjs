@@ -177,4 +177,5 @@ test('aboutPart gives a clicked part its organ, scoped to its own system', async
     assert.match(aboutPart('Infrapatellar fat pad', 'skeletal', 'Fat.').description, /^Fat\.$/); // "patella" inside a word is not the kneecap
     assert.match(aboutPart('Lateral head of gastrocnemius', 'muscular', 'Own.').description, /^Own\.\n\nThe gastrocnemius/); // major muscle
     assert.match(aboutPart('Flexor digitorum longus', 'muscular').description, /^Skeletal muscles/); // a leg flexor is not a forearm flexor
+    assert.match(aboutPart('Dorsal interossei muscles of foot', 'muscular').description, /^The four dorsal interossei of the foot/); // not the hand's
 });
