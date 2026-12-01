@@ -37,6 +37,8 @@ function buildSkeleton(body) {
         create('div', {id: 'clusterList', className: 'practice-choices'})
     );
     const description = section('sysDescription', 'Description');
+    const does = section('sysDoes', 'What it does');
+    does.append(create('p'));
     const functions = section('sysFunctions', 'Functions');
     functions.append(create('ul', {className: 'info-list'}));
     const practice = section('practice', 'Quick practice');
@@ -54,7 +56,7 @@ function buildSkeleton(body) {
     );
     const sources = section('sysSources', 'Sources');
     sources.append(create('ul', {className: 'info-list info-list--links'}), create('p', {className: 'source-note', hidden: true}));
-    body.replaceChildren(section('teacherTools'), selected, clusters, description, functions, practice, related, sources);
+    body.replaceChildren(section('teacherTools'), selected, description, does, functions, clusters, practice, related, sources);
     body.querySelector('#practiceButton').addEventListener('click', startPractice);
 }
 
@@ -82,14 +84,7 @@ function startPractice() {
 // Fills every section for a system (ExplorerSystem from data.js). Empty sections hide.
 export function renderPanel(system) {
     renderHeader(system.name, system.summary);
-
-    const description = byId('sysDescription');
-    description.querySelectorAll('p').forEach(p => p.remove());
-    description.append(...system.description.split(/\n\s*\n/).filter(Boolean).map(text => create('p', {textContent: text.trim()})));
-    description.hidden = !system.description;
-
-    byId('sysFunctions').querySelector('ul').replaceChildren(...system.functions.map(text => create('li', {textContent: text})));
-    byId('sysFunctions').hidden = !system.functions.length;
+    renderAbout(system);
 
     practiceEntries = system.structures.filter(structure => structure.description);
     byId('practice').hidden = practiceEntries.length < 2;
@@ -105,6 +100,19 @@ export function renderPanel(system) {
     note.replaceChildren(...splitLinks(system.sourceNote).map(part => (part.href && safeUrl(part.href) ? externalLink(part.href, part.text) : document.createTextNode(part.text))));
     note.hidden = !system.sourceNote;
     sources.hidden = links.hidden && note.hidden;
+}
+
+// Description, What it does and Functions: the whole system's (a system has no "does"; its summary is in the header)
+// or a clicked part's ({description, does, functions} from part-facts.js aboutPart). Empty sections hide.
+export function renderAbout({description = '', does = '', functions = []}) {
+    const box = byId('sysDescription');
+    box.querySelectorAll('p').forEach(p => p.remove());
+    box.append(...description.split(/\n\s*\n/).filter(Boolean).map(text => create('p', {textContent: text.trim()})));
+    box.hidden = !description;
+    byId('sysDoes').querySelector('p').textContent = does;
+    byId('sysDoes').hidden = !does;
+    byId('sysFunctions').querySelector('ul').replaceChildren(...functions.map(text => create('li', {textContent: text})));
+    byId('sysFunctions').hidden = !functions.length;
 }
 
 // The system's study clusters as buttons; onPick(cluster) highlights one. Hidden when the system has none.

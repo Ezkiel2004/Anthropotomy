@@ -162,3 +162,15 @@ test('every study cluster names real parts of its system', async () => {
         }
     }
 });
+
+test('aboutPart gives a clicked part its organ, scoped to its own system', async () => {
+    const {aboutPart} = await import('../../assets/js/explorer/part-facts.js');
+    const lv = aboutPart('Left ventricle', 'circulatory', 'One of the four chambers.');
+    assert.match(lv.description, /^One of the four chambers\.\n\nThe heart is/);
+    assert.ok(lv.does && lv.functions.length);
+    assert.match(aboutPart('Fourth ventricle', 'nervous').description, /^The ventricles are four/); // not the heart
+    assert.match(aboutPart('Kidney (left)', 'urinary', 'Model text.').description, /^The kidneys/); // the organ itself: no repeat
+    assert.match(aboutPart('Anterior spinocerebellar tract', 'nervous').description, /^The spinal cord/);
+    assert.match(aboutPart('Tensor fasciae latae', 'muscular').description, /^Skeletal muscles/);
+    assert.deepEqual(aboutPart('Gingiva', 'digestive', 'Gum.'), {description: 'Gum.', does: '', functions: []});
+});

@@ -4,10 +4,10 @@
 // (viewer.js) to the info panel (panel.js). Relies on the classic-script globals AnatomyData,
 // AnatomyLayersCore, AnatomyViewer, API_BASE and Auth that the page loads before this module.
 import * as viewer from './viewer.js?v=20261129-body1';
-import {initPanel, setOpen, isOpen, togglePanel, renderHeader, renderPanel, renderSelection, renderClusters} from './panel.js?v=20261102-tray2';
+import {initPanel, setOpen, isOpen, togglePanel, renderHeader, renderPanel, renderAbout, renderSelection, renderClusters} from './panel.js?v=20261201-about2';
 import {icon} from './icons.js';
 import {mergeSystem} from './data.js';
-import {factsFor} from './part-facts.js?v=20261127-rectum1';
+import {factsFor, aboutPart} from './part-facts.js?v=20261201-about1';
 import {shortcutAction, stageState, panelDefault, inCluster} from './format.js?v=20261102-cluster1';
 
 const $ = id => document.getElementById(id);
@@ -159,6 +159,7 @@ async function afterFocus(part) {
     if (version !== focusVersion) return;
     const structure = structureFor(part);
     renderSelection(AnatomyLayersCore.partInfo(part.userData, systemNames(), structure));
+    renderAbout(aboutPart(part.userData.name || '', part.userData.system_id, structure?.desc || part.userData.description || ''));
     recordView(structure?.name || part.userData.name);
 }
 function exitFocus() {
@@ -166,6 +167,7 @@ function exitFocus() {
     hideTrivia();
     viewer.clearHighlight();
     renderSelection(null);
+    if (contextSystem) renderAbout(contextSystem); // back to the whole system's description
     // Leaving a section tray brings back the menus it moved out of the way.
     if (trayRestore) { setOpen(trayRestore.panel, {persist: false}); setSystemsOpen(trayRestore.systems, {persist: false}); trayRestore = null; }
 }
@@ -233,6 +235,7 @@ async function pickCluster(cluster) {
     setSystemsOpen(false, {persist: false});
     viewer.openTray(parts, names);
     renderSelection({title: cluster.name, items: names});
+    renderAbout(contextSystem);
     names.forEach(name => viewed.add(name)); interactions++;
     announce(`${cluster.name}: ${names.length} structures laid out beside the body.`);
 }
@@ -294,7 +297,8 @@ function createChip(system) {
     text.append(name, status);
     const toggle = document.createElement('span'); toggle.className = 'system-chip__switch'; toggle.setAttribute('aria-hidden', 'true');
     button.append(dot, text, toggle);
-    button.addEventListener('click', () => toggleSystem(system));
+    // A system's switch shows the whole system, so it lets go of a clicked part first.
+    button.addEventListener('click', () => { if (viewer.focusedPart()) exitFocus(); toggleSystem(system); });
     return button;
 }
 function renderChip(system) {
