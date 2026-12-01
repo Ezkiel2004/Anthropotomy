@@ -398,7 +398,7 @@ a.btn:hover { text-decoration: none; }
   padding: var(--space-4) var(--space-6);
   border-bottom: 1px solid var(--border-light);
 }
-.modal-header h3 {
+.modal-header :is(h2, h3) {
   font-size: 1rem;
   font-weight: 600;
 }

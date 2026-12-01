@@ -167,6 +167,15 @@
         ],
         "createdAt": "2026-11-18T02:29:03.322Z",
         "reason": "Ground colour #FCF1EB is taken from the user-supplied logo.jpg so the social preview matches the logo; evidence: the pixel colour of assets/brand/logo.jpg, not a reflex default"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "teacher/admins.html"
+        ],
+        "createdAt": "2026-12-01T07:18:27.234Z",
+        "reason": "Claude triage: the flagged .card and .table-wrapper only wrap a .data-table whose th/td carry .875rem 1rem padding (global.css, stage-portal.css, teacher-dashboard.css); the static scan cannot see cell padding"
       }
     ]
   }

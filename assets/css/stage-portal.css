@@ -308,7 +308,7 @@
 .stage-portal .modal-overlay{z-index:1000;padding:1rem;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .stage-portal .modal-box{display:flex;flex-direction:column;width:min(100%,42rem);max-height:calc(100dvh - 2rem);overflow:hidden;border:1px solid #2a2a2a;border-radius:1.5rem;background:#1a1a1a;color:#fff;box-shadow:var(--shadow-lg)}
 .stage-portal .modal-header{gap:1rem;padding:1.25rem 1.25rem 1.25rem 1.5rem;border-bottom:1px solid var(--st-line)}
-.stage-portal .modal-header h3{margin:0;min-width:0;font-family:var(--st-display);font-size:1.125rem;font-weight:400;line-height:1.15;text-transform:uppercase;font-variant-ligatures:none;overflow-wrap:anywhere}
+.stage-portal .modal-header :is(h2,h3){margin:0;min-width:0;font-family:var(--st-display);font-size:1.125rem;font-weight:400;line-height:1.15;text-transform:uppercase;font-variant-ligatures:none;overflow-wrap:anywhere}
 .stage-portal .modal-close{flex-shrink:0;width:2.5rem;height:2.5rem;border:0;border-radius:50%;background:var(--st-raised-2);color:#fff;cursor:pointer}
 .stage-portal .modal-close:hover{background:#333;color:#fff}
 .stage-portal .modal-body{flex:1;overflow-y:auto;padding:1.25rem 1.5rem 1.5rem}
