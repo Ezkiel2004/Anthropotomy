@@ -25,6 +25,11 @@ if ($method === 'GET') {
         [$user['user_id']]
     );
 
+    // An Admin chooses the sections they supervise here; the superadmin has them all.
+    if ($user['role'] === 'teacher') {
+        $profile['sections'] = staffSections($user);
+        $profile['section_options'] = SECTIONS;
+    }
     jsonSuccess(['profile' => $profile]);
 }
 
@@ -62,6 +67,7 @@ if ($method === 'PUT') {
     // Only values that change are checked, so an older profile can still be saved as it is.
     if ($fullName !== null && $fullName !== $currentUser['full_name']) $fullName = checkFullName($fullName);
     if ($email !== null && $email !== $currentUser['email']) $email = checkEmail($email, false);
+    $sections = $user['role'] === 'teacher' && array_key_exists('sections', $body) ? checkSections($body['sections']) : null;
 
     // Handle password change if requested
     if (!empty($newPass)) {
@@ -100,6 +106,7 @@ if ($method === 'PUT') {
                 [$department, $subject, $user['user_id']]
             );
         }
+        if ($sections !== null) saveSections((int)$user['user_id'], $sections);
     }
 
     jsonSuccess(null, 'Profile updated successfully.');

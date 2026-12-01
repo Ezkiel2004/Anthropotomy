@@ -268,7 +268,7 @@ async function loadStudents() {
     if (availableSections.includes(chosen)) secSelect.value = chosen;
 
     if (!availableSections.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:3rem;color:var(--text-muted);">No sections are assigned to you yet. Ask the superadmin to assign your sections.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:3rem;color:var(--text-muted);">You have no sections yet. Tick yours under <a href="settings.html#profile">Settings</a>.</td></tr>`;
       return;
     }
     filterStudents();

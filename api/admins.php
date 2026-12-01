@@ -15,17 +15,6 @@ requireSuperadmin();
 $db = Database::getInstance();
 $method = $_SERVER['REQUEST_METHOD'];
 
-/** The posted sections, each one of SECTIONS, or 422. */
-function postedSections(mixed $value): array {
-    if (!is_array($value) || array_diff($value, SECTIONS)) jsonError('Choose sections from the class list.', 422);
-    return array_values(array_unique($value));
-}
-
-function saveSections(Database $db, int $adminId, array $sections): void {
-    $db->query('DELETE FROM teacher_sections WHERE teacher_id = ?', [$adminId]);
-    foreach ($sections as $section) $db->query('INSERT INTO teacher_sections (teacher_id, section) VALUES (?, ?)', [$adminId, $section]);
-}
-
 if ($method === 'GET') {
     $admins = $db->fetchAll(
         "SELECT u.user_id, u.username, u.full_name, u.email, u.is_active, u.last_login,
@@ -65,7 +54,7 @@ if ($method === 'POST') {
     $username = checkUsername($body['username'] ?? null);
     $email = checkEmail($body['email'] ?? null, false) ?: null;
     $password = checkPassword($body['password'] ?? null);
-    $sections = postedSections($body['sections'] ?? []);
+    $sections = checkSections($body['sections'] ?? []);
     // A username equal to a student ID would make that student's sign-in ambiguous (same rule as api/auth/register.php).
     if ($db->fetchOne('SELECT user_id FROM users WHERE username = ?', [$username]) || $db->fetchOne('SELECT profile_id FROM student_profiles WHERE student_id = ?', [$username])) {
         jsonError('That username is already taken.', 409);
@@ -75,7 +64,7 @@ if ($method === 'POST') {
         $pdo->beginTransaction();
         $id = $db->insert('users', ['username' => $username, 'password_hash' => password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]), 'role' => 'teacher', 'full_name' => $fullName, 'email' => $email, 'is_active' => 1]);
         $db->insert('teacher_profiles', ['user_id' => $id, 'teacher_id' => 'ADMIN-' . $id, 'subject' => 'Science']);
-        saveSections($db, $id, $sections);
+        saveSections($id, $sections);
         $pdo->commit();
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -90,9 +79,9 @@ if ($method === 'PUT') {
     $body = getJsonBody();
     if (!$db->fetchOne("SELECT user_id FROM users WHERE user_id = ? AND role = 'teacher'", [$id])) jsonError('Admin not found.', 404);
     // Check everything before saving anything.
-    $sections = array_key_exists('sections', $body) ? postedSections($body['sections']) : null;
+    $sections = array_key_exists('sections', $body) ? checkSections($body['sections']) : null;
     $hash = array_key_exists('password', $body) ? password_hash(checkPassword($body['password']), PASSWORD_BCRYPT, ['cost' => 12]) : null;
-    if ($sections !== null) saveSections($db, $id, $sections);
+    if ($sections !== null) saveSections($id, $sections);
     if (array_key_exists('is_active', $body)) $db->query('UPDATE users SET is_active = ? WHERE user_id = ?', [$body['is_active'] ? 1 : 0, $id]);
     if ($hash !== null) $db->query('UPDATE users SET password_hash = ? WHERE user_id = ?', [$hash, $id]);
     jsonSuccess(null, 'Admin updated.');

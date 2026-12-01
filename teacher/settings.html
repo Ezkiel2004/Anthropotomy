@@ -58,7 +58,7 @@
       <div class="page-header">
         <div class="page-header-left">
           <h1>Settings</h1>
-          <p>Update your photo, personal details, subject and password.</p>
+          <p>Update your photo, personal details, subject, sections and password.</p>
         </div>
       </div>
 
@@ -105,6 +105,11 @@
                   </div>
                 </div>
               </div>
+              <fieldset id="mySections" hidden style="border:0;padding:0;margin:0;">
+                <legend style="margin-bottom:var(--space-2);">My sections</legend>
+                <p style="margin:0 0 var(--space-2);font-size:0.8125rem;color:var(--text-muted);">You see and manage only the students in the sections you tick.</p>
+                <div id="mySectionPicks" style="display:flex;flex-wrap:wrap;gap:var(--space-3);"></div>
+              </fieldset>
               <button type="submit" class="btn btn-primary" id="saveProfileBtn"><svg class="ui-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="../assets/icons/interface.svg?v=20261112-icons5#floppy-disk"/></svg> Save Profile Changes</button>
             </div>
           </form>
@@ -165,6 +170,10 @@ async function loadSettings() {
     document.getElementById('settingEmail').value      = profile.email || '';
     document.getElementById('settingDepartment').value = profile.department || '';
     document.getElementById('settingSubject').value    = profile.subject || '';
+    // Admins only (the superadmin has every section)
+    document.getElementById('mySections').hidden = !profile.section_options;
+    document.getElementById('mySectionPicks').innerHTML = (profile.section_options || []).map(sec =>
+      `<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" name="mySection" value="${escHtml(sec)}"${profile.sections.includes(sec) ? ' checked' : ''}/> ${escHtml(sec)}</label>`).join('');
 
   } catch (err) {
     showToast('Failed to connect to settings API.', 'error');
@@ -183,6 +192,7 @@ async function handleProfileUpdate(e) {
     department: document.getElementById('settingDepartment').value.trim(),
     subject:    document.getElementById('settingSubject').value.trim()
   };
+  if (!document.getElementById('mySections').hidden) payload.sections = [...document.querySelectorAll('input[name="mySection"]:checked')].map(box => box.value);
 
   try {
     const res = await fetch(`${API_BASE}/settings.php`, {

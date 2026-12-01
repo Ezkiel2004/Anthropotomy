@@ -320,6 +320,19 @@ function staffSections(array $user): array {
     return array_values(array_intersect(SECTIONS, $mine));
 }
 
+/** Posted sections for an Admin: a list of names from SECTIONS, or 422. */
+function checkSections(mixed $value): array {
+    if (!is_array($value) || array_diff($value, SECTIONS)) jsonError('Choose sections from the class list.', 422);
+    return array_values(array_unique($value));
+}
+
+/** Replaces the sections an Admin supervises (the Admins page, or the Admin's own Settings). */
+function saveSections(int $adminId, array $sections): void {
+    $db = Database::getInstance();
+    $db->query('DELETE FROM teacher_sections WHERE teacher_id = ?', [$adminId]);
+    foreach ($sections as $section) $db->query('INSERT INTO teacher_sections (teacher_id, section) VALUES (?, ?)', [$adminId, $section]);
+}
+
 /**
  * Require the user to be a student.
  */
