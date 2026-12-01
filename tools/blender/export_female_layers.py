@@ -1,10 +1,10 @@
-"""Export the female add-on layers: female versions of the parts that differ by sex, in files beside the male layers
-(system_model/layers/<system>-female.glb). In Female mode the explorer loads a system's add-on into that system's
-layer and hides the male parts each female part lists in its `replaces` extra, so the male layer files never change.
+"""Export the female layers: each system's female body, in a file beside its male layer
+(system_model/layers/<system>-female.glb). In Female mode the explorer loads that file in place of the male layer, so
+the male layer files never change.
 
-The female body is Z-Anatomy's body bent by female_warp.py so its pelvis takes the shape of the NIH female pelvis. Each
-add-on therefore holds the female-only parts of its system (below) and a warped copy of every part of that system the
-warp moves (fem_<name>, replacing the male part it was made from).
+The female body is Z-Anatomy's body bent into a woman's shape by female_warp.py. Each female layer therefore holds the
+female-only parts of its system (below), which take the place of the male parts they list in their `replaces` extra,
+and a warped copy of every other part of that system, under the same part id.
 
 Sources (credits in tools/blender/sources/<name>/README.md; the downloads live in system_model/sources/, ignored by Git):
 - urinary: "Bony Pelvis, Supply, Organs from MRI" (audreybyrd, CC BY), a woman's pelvis from MRI. Its bladder and
@@ -16,12 +16,12 @@ Sources (credits in tools/blender/sources/<name>/README.md; the downloads live i
   their ends reach into the Z-Anatomy internal iliac vessels and the uterus.
 
 Run export_female_reproductive.py first (it writes the unwarped female organs these parts are fitted around), then this
-script with Z-Anatomy.blend open, in the background (the .blend is never saved; leave out FEMALE_ADDON_SYSTEMS to export
+script with Z-Anatomy.blend open, in the background (the .blend is never saved; leave out FEMALE_LAYER_SYSTEMS to export
 every system):
 
-    D:/blender.exe -b --factory-startup "D:/Capstone_Model_Backup/Z-Anatomy.blend" --python-expr "p=r'C:/xampp/htdocs/Anthropotomy/tools/blender/export_female_addons.py'; g={'__name__':'__main__','__file__':p,'FEMALE_ADDON_SYSTEMS':'urinary'}; exec(compile(open(p,encoding='utf-8').read(),p,'exec'),g)"
+    D:/blender.exe -b --factory-startup "D:/Capstone_Model_Backup/Z-Anatomy.blend" --python-expr "p=r'C:/xampp/htdocs/Anthropotomy/tools/blender/export_female_layers.py'; g={'__name__':'__main__','__file__':p,'FEMALE_LAYER_SYSTEMS':'urinary'}; exec(compile(open(p,encoding='utf-8').read(),p,'exec'),g)"
 
-Add 'FEMALE_ADDON_INSPECT': True to print the fit and the joins without exporting.
+Add 'FEMALE_LAYER_INSPECT': True to print the fit and the joins without exporting.
 
 What the script does for each system:
 1. imports the sources (and the unwarped female reproductive layer, whose organs the new parts must not overlap)
@@ -183,7 +183,6 @@ def gap(tree, point):
 def tag_female(obj, pid, code, name, replaces):
     text = FEMALE_TEXT.get(pid) or FEMALE_TEXT.get(pid.rsplit("_", 1)[0], "")  # a left/right pair shares one text
     tools["tag_part"](obj, pid, code, name, text, [pid])
-    obj["sex"] = "female"
     obj["replaces"] = list(replaces)
 
 
@@ -411,27 +410,21 @@ def female_model(collection):
 
 
 def warped_layer_parts(code, model, collection, exclude):
-    """Warped copies of the parts of layers/<code>.glb that the female warp moves, except those in exclude (male parts
-    a female part already replaces). Each becomes fem_<name> and replaces the male part it was made from. The layer
-    file is already reduced, so the copies are only welded; their normals are recomputed from the warped shape."""
+    """Warped copies of the parts of layers/<code>.glb, except those in exclude (male parts a female part replaces),
+    under their own part ids. The layer file is already reduced, so the copies are only welded; their normals are
+    recomputed from the warped shape."""
     parts = []
     for pid, o in warp["layer_parts"](code, collection, shading="SMOOTH").items():
-        pts = vertices(o)
-        if pid in exclude or not warp["region"](model, pts).any():
+        if pid in exclude:
             continue
-        moved = warp["apply"](model, pts)
-        if np.linalg.norm(moved - pts, axis=1).max() < warp["MOVED"]:
-            continue
-        set_vertices(o, moved)
-        new = "fem_" + pid.removeprefix("za_")
-        o.name, o["part_id"], o["sex"], o["replaces"] = new, new, "female", [pid]
+        set_vertices(o, warp["apply"](model, vertices(o)))
         tools["web_modifiers"](o, 1.0)
         parts.append(o)
     return parts
 
 
 BUILDERS = {"urinary": build_urinary, "circulatory": build_circulatory}
-# Every layer the female warp can reach. A layer with nothing near the pelvis gets no add-on.
+# Every layer of the body; the male reproductive system has no female version (it is reproductive-female).
 SYSTEMS = ("skeletal", "muscular", "circulatory", "nervous", "lymphatic", "digestive", "urinary", "respiratory", "endocrine")
 
 
@@ -468,9 +461,6 @@ def export(code, out_dir, inspect=False):
         for o in parts:
             set_vertices(o, warp["apply"](model, vertices(o)))
         warped = warped_layer_parts(code, model, temp_col, {r for o in parts for r in o["replaces"]})
-        if not parts and not warped:
-            print(f"[female] {name}: nothing near the pelvis, no add-on")
-            return None
         parts += warped
         source_tris = tools["export_temps"](parts, path, window, view_layer, reduce=True, textured=False)
         report.update({"warp": _warp_model["report"], "warped_parts": len(warped)})
@@ -496,5 +486,5 @@ def export(code, out_dir, inspect=False):
 
 if __name__ == "__main__":
     out = globals().get("LAYER_EXPORT_DIR") or os.path.join(ROOT, "system_model", "layers")
-    codes = [c.strip() for c in globals().get("FEMALE_ADDON_SYSTEMS", ",".join(SYSTEMS)).split(",") if c.strip()]
-    FEMALE_ADDON_REPORT = {c: export(c, out, bool(globals().get("FEMALE_ADDON_INSPECT"))) for c in codes}
+    codes = [c.strip() for c in globals().get("FEMALE_LAYER_SYSTEMS", ",".join(SYSTEMS)).split(",") if c.strip()]
+    FEMALE_LAYER_REPORT = {c: export(c, out, bool(globals().get("FEMALE_LAYER_INSPECT"))) for c in codes}

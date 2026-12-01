@@ -1,7 +1,7 @@
 # Bony pelvis and organs from MRI
 
-Source of the female urinary bladder and urethra in the urinary add-on (`system_model/layers/urinary-female.glb`),
-which `tools/blender/export_female_addons.py` fits into the Z-Anatomy pelvis. Z-Anatomy's bladder and urethra are a
+Source of the female urinary bladder and urethra in the female urinary layer (`system_model/layers/urinary-female.glb`),
+which `tools/blender/export_female_layers.py` fits into the Z-Anatomy pelvis. Z-Anatomy's bladder and urethra are a
 man's.
 
 | | |
@@ -16,7 +16,7 @@ This work is based on "Bony Pelvis, Supply, Organs from MRI" by audreybyrd, lice
 The download (glTF, 113 MB) is not kept in Git: save it in `system_model/sources/pelvis_mri/` (ignored by Git) to
 export again.
 
-What the add-on uses: the bladder-with-urethra mesh (`bladder_1`), and the model's hip bones and sacrum (`pelvis_11`,
+What the female layer uses: the bladder-with-urethra mesh (`bladder_1`), and the model's hip bones and sacrum (`pelvis_11`,
 `sacrum_13`) to fit it. Left out: everything else (bones, cartilage, vessels, nerves, uterus, ovaries, rectum, vulva).
 
 Changes made by the export: the mesh is fitted into the Z-Anatomy pelvis by the model's own pelvis (iterative closest

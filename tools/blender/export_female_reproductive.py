@@ -31,9 +31,9 @@ What the script does:
    the other layers (welded, about 30% of the triangles kept, Draco-compressed) plus texture coordinates;
 6. deletes everything it imported and restores the selection. The .blend file is never saved.
 
-Last, the layer is bent with the rest of the female body by female_warp.py (Z-Anatomy's pelvis takes the shape of the
-NIH female pelvis, and everything near it follows). The unwarped layer is kept as
-system_model/sources/reproductive-female-unwarped.glb, which export_female_addons.py fits its parts around.
+Last, the layer is bent with the rest of the female body by female_warp.py (Z-Anatomy's body takes a woman's shape,
+its pelvis the NIH female pelvis's). The unwarped layer is kept as
+system_model/sources/reproductive-female-unwarped.glb, which export_female_layers.py fits its parts around.
 """
 import math
 import os
@@ -416,7 +416,7 @@ def export(out_dir):
             while len(o.data.uv_layers) > 1:
                 o.data.uv_layers.remove(o.data.uv_layers[-1])
         # The other female parts are fitted around these organs as they sit in Z-Anatomy's body, so that copy is kept for
-        # export_female_addons.py; the layer itself then follows the female body warp (female_warp.py), like them.
+        # export_female_layers.py; the layer itself then follows the female body warp (female_warp.py), like them.
         tools["export_temps"](temps, UNWARPED, window, view_layer, reduce=True, textured=True)
         path_w = os.path.join(HERE, "female_warp.py")
         warp = {"__name__": "female_warp", "__file__": path_w}

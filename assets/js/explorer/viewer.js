@@ -24,7 +24,7 @@ export function init(canvas, {onPartClick, labelFor}) {
 export const ready = () => viewerReady;
 export const layerState = id => (viewerReady ? engine.layerState(id) : null);
 export const hasVisibleLayer = () => viewerReady && engine.hasVisibleLayer();
-// 'male' or 'female'. The female body loads each system's female add-on; switching back only changes what shows.
+// 'male' or 'female'. Each system on reloads from that body's file; the promise settles when all have.
 export const setBodySex = sex => (viewerReady ? engine.setBodySex(sex) : Promise.resolve());
 export const bodySex = () => engine.bodySex;
 

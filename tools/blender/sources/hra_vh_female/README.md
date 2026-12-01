@@ -1,6 +1,6 @@
 # NIH Human Reference Atlas, Visible Human Female
 
-Source of female parts in the add-on layers made by `tools/blender/export_female_addons.py`. Z-Anatomy's body is a
+Source of female parts in the female layers made by `tools/blender/export_female_layers.py`. Z-Anatomy's body is a
 man's.
 
 | | |
@@ -20,12 +20,12 @@ Git), from `https://cdn.humanatlas.io/digital-objects/ref-organ/`:
 | File | Path | Size | Used for |
 |---|---|---|---|
 | `3d-vh-f-pelvis.glb` | `pelvis-female/v1.3/assets/` | 1.6 MB | fitting the NIH organs into the Z-Anatomy pelvis; the shape the female body warp (`female_warp.py`) bends Z-Anatomy's pelvis into |
-| `3d-vh-f-urinary-bladder.glb` | `urinary-bladder-female/v1.2/assets/` | 0.8 MB | not used (the urinary add-on takes the MRI model's bladder, which comes joined to its urethra) |
+| `3d-vh-f-urinary-bladder.glb` | `urinary-bladder-female/v1.2/assets/` | 0.8 MB | not used (the female urinary layer takes the MRI model's bladder, which comes joined to its urethra) |
 | `3d-vh-f-blood-vasculature.glb` | `blood-vasculature-female/v1.3/assets/` | 17.9 MB | the uterine arteries and veins |
 
 ## Pelvis fit test, 2026-11-29: failed, so the pelvis is warped instead
 
-`export_female_addons.py` (system `skeletal`) fits the NIH female hip bones, sacrum and coccyx onto Z-Anatomy's male
+The female exporter (system `skeletal`) fitted the NIH female hip bones, sacrum and coccyx onto Z-Anatomy's male
 pelvis (iterative closest points with one scale; median residual 4.1 mm) and keeps them only if every Z-Anatomy part
 that touches the male pelvis (195 bones, joints, ligaments, muscles, nerves and vessels within 1 mm of it) lies within
 1.5 mm of the female pelvis (95th percentile of its touching vertices) with no more than 2% of it inside. It failed,

@@ -52,7 +52,6 @@ const AnatomyLayersCore = (() => {
         if (!state) return '';
         if (state.status === 'loading') return state.progress == null ? 'Loading…' : `Loading ${state.progress}%`;
         if (state.status === 'error') return "Couldn't load — select to retry";
-        if (state.addonStatus === 'error') return "Female parts couldn't load";
         return '';
     }
 
@@ -94,12 +93,13 @@ const AnatomyLayersCore = (() => {
     // An opacity below 1 makes a thin membrane see-through, as Z-Anatomy draws its pleura (85% transparent),
     // so the organ it wraps stays visible; the broad ligament of the uterus is a fold of the same kind, and the fasciae
     // that sheathe the limb, chest and back muscles are drawn the same way so the muscles show through.
+    // Muscle and tendon take the colours of the Sketchfab model "2284_LEGROSCOLLARDFloriane_FemaleMuscle" (HEPL3D).
     const tissue = (color, roughness, opacity) => (opacity === undefined ? {color, roughness, metalness: 0} : {color, roughness, metalness: 0, opacity});
     const TISSUE = {
         bone: tissue('#ddd0b3', 0.75), cartilage: tissue('#d9ddd6', 0.35), ligament: tissue('#e2dccb', 0.4),
-        tendon: tissue('#e8e1d2', 0.35), capsule: tissue('#ddd5c6', 0.45), bursa: tissue('#e4e0d8', 0.3),
+        tendon: tissue('#ebe8de', 0.35), capsule: tissue('#ddd5c6', 0.45), bursa: tissue('#e4e0d8', 0.3),
         fat: tissue('#e3c477', 0.5), teeth: tissue('#efe7d2', 0.3), toothRoot: tissue('#e2d6bb', 0.5),
-        muscle: tissue('#7c2d26', 0.55), heart: tissue('#702823', 0.5),
+        muscle: tissue('#aa6652', 0.55), heart: tissue('#702823', 0.5),
         artery: tissue('#a6342d', 0.4), vein: tissue('#4e2538', 0.4),
         nerve: tissue('#e5d7ad', 0.45), greyMatter: tissue('#c4a49b', 0.6), whiteMatter: tissue('#e8e0d4', 0.6),
         nucleus: tissue('#b38b7e', 0.6), cerebellum: tissue('#b89087', 0.6), csf: tissue('#d8e2e2', 0.3),
@@ -170,13 +170,11 @@ const AnatomyLayersCore = (() => {
         return remaining.length ? remaining[remaining.length - 1] : current;
     }
 
-    // ── Body sex. Female parts live in add-on files (<system>-female.glb, the system's femaleModelUrl) beside its
-    //    layer; each carries userData.sex 'female' and lists the male parts it replaces, which the viewer tags 'male'. ──
+    // ── Body sex. Each system's female body is its own file (<system>-female.glb, the system's femaleModelUrl). ──
     const REPRODUCTIVE = {male: 'reproductive', female: 'reproductive-female'};
-    const shownFor = (userData, sex) => !userData.sex || userData.sex === sex;
     // The system list for one body: the other body's reproductive system is left out.
     const bodySystems = (systems, sex) => systems.filter(s => s.id !== REPRODUCTIVE[sex === 'female' ? 'male' : 'female']);
 
-    return {REPRODUCTIVE, shownFor, bodySystems, UNIDENTIFIED_TEXT, resolvePart, pickPart, matchStructure, partInfo, toggleStatus, fitDistance, distanceLimits, glowFor, materialLook, TISSUE, tissueLook, easeInOutCubic, contextAfterDisable};
+    return {REPRODUCTIVE, bodySystems, UNIDENTIFIED_TEXT, resolvePart, pickPart, matchStructure, partInfo, toggleStatus, fitDistance, distanceLimits, glowFor, materialLook, TISSUE, tissueLook, easeInOutCubic, contextAfterDisable};
 })();
 if (typeof module === 'object' && module.exports) module.exports = AnatomyLayersCore;

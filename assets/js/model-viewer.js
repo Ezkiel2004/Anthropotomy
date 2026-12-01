@@ -5,12 +5,12 @@ const AnatomyViewer = {
     dracoPath: '../assets/vendor/three/draco/',
     awakeUntil: 0, layers: new Map(), materialCache: new Map(),
     focusedPart: null, focusedParts: new Set(), hoveredPart: null, savedView: null, tween: null, pendingHover: null, lastHover: 0,
-    bodySex: 'male', // 'female' loads each system's female add-on and hides the male parts it replaces
+    bodySex: 'male', // 'female' loads each system's female body (system.femaleModelUrl) where it has one
     onPartClick: null, labelFor: null,
     init(canvas) {
         this.canvas = canvas;
         // Render only while something moves: input, an animation, or a call below that changes the scene.
-        for (const name of ['resize', 'applyViewInset', 'setLayerVisible', 'adoptLayer', 'adoptAddon', 'setBodySex', 'disposeLayer', 'applyMaterials', 'setHover', 'focusPart', 'clearFocus', 'openTray', 'closeTray', 'spinTray', 'moveCamera', 'resetView', 'zoom']) {
+        for (const name of ['resize', 'applyViewInset', 'setLayerVisible', 'adoptLayer', 'setBodySex', 'disposeLayer', 'applyMaterials', 'setHover', 'focusPart', 'clearFocus', 'openTray', 'closeTray', 'spinTray', 'moveCamera', 'resetView', 'zoom']) {
             const method = this[name]; this[name] = (...args) => { this.awakeUntil = performance.now() + 1000; return method.apply(this, args); };
         }
         this.renderer = new THREE.WebGLRenderer({canvas, antialias: true, preserveDrawingBuffer: true});
@@ -135,7 +135,7 @@ const AnatomyViewer = {
     hasVisibleLayer() { return this.visibleRoots().length > 0; },
     createLayer(id) {
         const layer = {id, status: 'idle', progress: null, layered: false, wanted: false, root: null, parts: new Map(), loading: null,
-            system: null, addon: null, addonStatus: null, addonLoading: null, pendingAddon: null};
+            system: null, url: null};
         this.layers.set(id, layer); return layer;
     },
     async setLayerVisible(system, visible, onProgress) {
@@ -154,23 +154,21 @@ const AnatomyViewer = {
         return layer;
     },
     fetchGltf(url, onProgress) { return new Promise((resolve, reject) => this.loader.load(url, resolve, onProgress, reject)); },
+    urlFor(system) { return (this.bodySex === 'female' && system.femaleModelUrl) || system.modelUrl; },
     async loadLayer(layer, system, onProgress) {
-        layer.status = 'loading'; layer.progress = null; onProgress?.(layer);
+        layer.status = 'loading'; layer.progress = null; layer.url = this.urlFor(system); onProgress?.(layer);
         try {
-            // In Female mode the add-on downloads alongside and is adopted with the base, so no male part shows first.
-            const addon = this.bodySex === 'female' ? this.loadAddon(layer) : null;
-            const gltf = await this.fetchGltf(system.modelUrl, event => {
+            const gltf = await this.fetchGltf(layer.url, event => {
                 layer.progress = event.total ? Math.round(event.loaded / event.total * 100) : null; onProgress?.(layer);
             });
-            await addon;
             this.adoptLayer(layer, system, gltf.scene);
             layer.status = 'ready';
         } catch (error) {
-            layer.status = 'error'; console.warn('Anatomy layer could not be loaded:', system.modelUrl, error);
+            layer.status = 'error'; console.warn('Anatomy layer could not be loaded:', layer.url, error);
         } finally { layer.loading = null; }
         onProgress?.(layer);
     },
-    adoptLayer(layer, system, root) {
+    adoptLayer(layer, system, root, keepView = false) {
         if (layer.disposed) { this.disposeObject(root); return; } // switched off and disposed while downloading
         let layered = false;
         root.traverse(node => { if (node.userData && node.userData.anatomy_schema) layered = true; });
@@ -180,10 +178,8 @@ const AnatomyViewer = {
         root.visible = layer.wanted;
         this.world.add(root); root.updateMatrixWorld(true);
         layer.root = root;
-        // A female add-on that arrived first joins in the same step, before anything is drawn.
-        if (layer.pendingAddon) { const addon = layer.pendingAddon; layer.pendingAddon = null; this.adoptAddon(layer, addon); }
         if (root.visible && this.focusedPart) this.applyMaterials(root);
-        if (root.visible && this.visibleRoots().length === 1) this.resetView();
+        if (root.visible && this.visibleRoots().length === 1 && !keepView) this.resetView();
     },
     registerParts(layer, system, root, layered) {
         root.traverse(node => {
@@ -198,51 +194,32 @@ const AnatomyViewer = {
         });
     },
 
-    // ── Body sex: a system's female add-on (<system>-female.glb) joins its layer; each female part lists the male
-    //    parts it replaces, which are then tagged 'male'. Every tagged part shows only in its own body. ──
+    // ── Body sex: each system on reloads from the chosen body's file. The old body stays on screen until the new one
+    //    has arrived, then the two swap in one step, keeping the view. ──
     setBodySex(sex) {
         if (sex === this.bodySex) return Promise.resolve();
         this.bodySex = sex;
         this.closeTray(true);
-        const loads = [];
-        for (const layer of this.layers.values()) {
-            if (sex === 'male' && layer.addonStatus === 'error') layer.addonStatus = null; // the next Female retries
-            this.applySex(layer);
-            if (sex === 'female' && layer.system) loads.push(this.loadAddon(layer));
+        return Promise.all([...this.layers.values()].filter(layer => layer.system && layer.url && layer.url !== this.urlFor(layer.system))
+            .map(layer => this.reloadLayer(layer)));
+    },
+    async reloadLayer(old) {
+        const system = old.system, url = this.urlFor(system), current = () => this.layers.get(system.id) === old;
+        old.status = 'loading'; old.progress = null;
+        let root = null;
+        try { root = (await this.fetchGltf(url)).scene; } catch (error) { console.warn('Anatomy layer could not be loaded:', url, error); }
+        if (!current() || this.urlFor(system) !== url) { // switched off, or back to its own body, while downloading
+            if (root) this.disposeObject(root);
+            if (current() && old.url === this.urlFor(system)) old.status = old.root ? 'ready' : 'error';
+            return;
         }
-        return Promise.all(loads);
-    },
-    // Downloads a layer's add-on once. It joins the layer now, or when the layer arrives (adoptLayer). Never rejects.
-    loadAddon(layer) {
-        const url = layer.system && layer.system.femaleModelUrl;
-        if (!url || layer.addon) return Promise.resolve();
-        if (!layer.addonLoading) {
-            layer.addonStatus = 'loading';
-            layer.addonLoading = this.fetchGltf(url).then(gltf => {
-                if (layer.root || layer.disposed) this.adoptAddon(layer, gltf.scene); else layer.pendingAddon = gltf.scene;
-            }, error => { layer.addonStatus = 'error'; console.warn('Female parts could not be loaded:', url, error); })
-                .finally(() => { layer.addonLoading = null; });
-        }
-        return layer.addonLoading;
-    },
-    adoptAddon(layer, root) {
-        if (layer.disposed || !layer.root) { this.disposeObject(root); return; }
-        this.applySystemLooks(root, layer.id);
-        this.registerParts(layer, layer.system, root, true);
-        root.traverse(node => {
-            for (const id of node.userData.replaces || []) { const male = layer.parts.get(id); if (male) male.userData.sex = 'male'; }
-        });
-        layer.root.add(root); root.updateMatrixWorld(true);
-        layer.addon = root; layer.addonStatus = 'ready';
-        this.applySex(layer);
-        if (this.focusedPart) this.applyMaterials(root);
-    },
-    applySex(layer) {
-        const shown = part => AnatomyLayersCore.shownFor(part.userData, this.bodySex);
-        const inTray = new Set(this.tray ? this.tray.items.map(item => item.part) : []); // hidden until the tray closes
-        for (const part of layer.parts.values()) if (!inTray.has(part)) part.visible = shown(part);
-        if (this.focusedPart && !shown(this.focusedPart)) this.clearFocus();
-        if (this.hoveredPart && !shown(this.hoveredPart)) this.setHover(null);
+        await old.loading; // a first load still running finishes into the old layer, which goes now
+        if (!current()) { if (root) this.disposeObject(root); return; }
+        const wanted = old.wanted;
+        this.disposeLayer(system.id);
+        const layer = this.createLayer(system.id);
+        Object.assign(layer, {system, wanted, url, status: root ? 'ready' : 'error'});
+        if (root) this.adoptLayer(layer, system, root, true);
     },
 
     // Gives each part natural tissue colour and finish (AnatomyLayersCore.tissueLook, falling back to the
@@ -520,7 +497,7 @@ const AnatomyViewer = {
     disposeTray() {
         const tray = this.tray; if (!tray) return;
         this.scene.remove(tray.group); // the copies share geometry and materials with the parts, so nothing is disposed
-        tray.items.forEach(item => { item.part.visible = AnatomyLayersCore.shownFor(item.part.userData, this.bodySex); });
+        tray.items.forEach(item => { item.part.visible = true; });
         tray.box.remove();
         // closeTray already handed rotation and pan limits back; restoring again could undo a newer resetView.
         if (!tray.closing) { this.controls.enableRotate = true; this.panBounds = tray.panBounds; }

@@ -87,8 +87,6 @@ test('toggleStatus reports model, loading and error states', () => {
     assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, {status: 'error'}), "Couldn't load — select to retry");
     assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, {status: 'ready'}), '');
     assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, null), '');
-    assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, {status: 'ready', addonStatus: 'error'}), "Female parts couldn't load");
-    assert.equal(core.toggleStatus({modelUrl: 'a.glb'}, {status: 'error', addonStatus: 'error'}), "Couldn't load — select to retry");
 });
 
 test('the Male | Female button replaced the rule that kept one reproductive system off', () => {
@@ -201,14 +199,6 @@ test('the broad ligament is see-through, like the pleura', () => {
     const broad = core.tissueLook('reproductive-female', 'Broad ligament', 'Broad ligament of uterus (left)');
     assert.ok(broad.opacity > 0 && broad.opacity < 1);
     assert.equal(core.tissueLook('reproductive-female', 'Uterus', 'Uterus').opacity, undefined);
-});
-
-test('shownFor shows untagged parts in both bodies and tagged parts in their own', () => {
-    assert.equal(core.shownFor({}, 'male'), true);
-    assert.equal(core.shownFor({}, 'female'), true);
-    assert.equal(core.shownFor({sex: 'female'}, 'male'), false);
-    assert.equal(core.shownFor({sex: 'female'}, 'female'), true);
-    assert.equal(core.shownFor({sex: 'male'}, 'female'), false);
 });
 
 test("bodySystems lists only the chosen body's reproductive system", () => {

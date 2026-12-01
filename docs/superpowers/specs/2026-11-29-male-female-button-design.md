@@ -161,3 +161,17 @@ the warp on the pelvis first"; 2026-12-01, "continue").
   nervous, digestive, lymphatic). The female-only parts and the female reproductive layer are warped the same way, so
   every join they had is kept.
 - Nothing changes in the explorer: the add-on mechanism and the API's `female_model_url` already cover any system.
+
+## Addendum 2026-12-01 (2): the whole female body, one file per body
+
+The user picked "Female Body Muscular System - Anatomy Study" (Ruslan Gadzhiev, Sketchfab, CC BY) as the female muscular
+system, with the colour of "2284_LEGROSCOLLARDFloriane_FemaleMuscle" (HEPL3D) for the muscles in both bodies, and asked
+for the breasts to come out of the female reproductive layer and for the toggle to read just "Reproductive System".
+
+- The Sketchfab model is one sculpted mesh with no named muscles, so it only gives the shape: `female_warp.py` now pulls
+  the outer surface of Z-Anatomy's muscles onto it (scaled to the same height), keeps the pelvis on the NIH female pelvis,
+  holds the head, and moves each hand and foot with its forearm or shin. Surface smoothing 0.5: no folded part, all 206
+  pelvis joins within 1.5 mm.
+- Every part now moves, so each `<system>-female.glb` is the whole system (same part ids, plus the female-only parts) and
+  the viewer loads it in place of the male layer instead of adding it on top. On a switch the old body stays on screen
+  until the other has arrived. `export_female_addons.py` became `export_female_layers.py`.

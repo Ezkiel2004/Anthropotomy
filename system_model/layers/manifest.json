@@ -19,8 +19,8 @@
     "triangles": 614877
   },
   "circulatory-female": {
-    "bytes": 719496,
-    "described": 143,
+    "bytes": 2846344,
+    "described": 477,
     "file": "circulatory-female.glb",
     "fit_median_mm": 4.1,
     "gaps_mm": {
@@ -41,17 +41,25 @@
       "Hip bone.l": 0.0,
       "Hip bone.r": 0.0
     },
-    "parts": 175,
-    "source_triangles": 161528,
+    "parts": 667,
+    "source_triangles": 627081,
     "system": "circulatory",
-    "triangles": 145149,
+    "triangles": 610694,
     "warp": {
-      "anchors": 1860,
-      "controls": 1064,
+      "anchors": 250,
+      "female_scale": 0.10703,
+      "followers": 236,
       "lambda": 0.15,
-      "nih_fit_median_mm": 4.8
+      "nih_fit_median_mm": 4.8,
+      "pelvis_controls": 1064,
+      "surface_controls": 2857,
+      "surface_fit_mm": {
+        "median": 2.7,
+        "p95": 13.7
+      },
+      "surface_lambda": 0.5
     },
-    "warped_parts": 167
+    "warped_parts": 659
   },
   "digestive": {
     "bytes": 324720,
@@ -73,22 +81,30 @@
     "triangles": 74552
   },
   "digestive-female": {
-    "bytes": 131872,
-    "described": 14,
+    "bytes": 319072,
+    "described": 48,
     "file": "digestive-female.glb",
     "gaps_mm": {},
     "inside": {},
-    "parts": 14,
-    "source_triangles": 31990,
+    "parts": 49,
+    "source_triangles": 74552,
     "system": "digestive",
-    "triangles": 31990,
+    "triangles": 74539,
     "warp": {
-      "anchors": 1860,
-      "controls": 1064,
+      "anchors": 250,
+      "female_scale": 0.10703,
+      "followers": 236,
       "lambda": 0.15,
-      "nih_fit_median_mm": 4.8
+      "nih_fit_median_mm": 4.8,
+      "pelvis_controls": 1064,
+      "surface_controls": 2857,
+      "surface_fit_mm": {
+        "median": 2.7,
+        "p95": 13.7
+      },
+      "surface_lambda": 0.5
     },
-    "warped_parts": 14
+    "warped_parts": 49
   },
   "endocrine": {
     "bytes": 44164,
@@ -108,6 +124,32 @@
       0.004
     ],
     "triangles": 5550
+  },
+  "endocrine-female": {
+    "bytes": 42760,
+    "described": 10,
+    "file": "endocrine-female.glb",
+    "gaps_mm": {},
+    "inside": {},
+    "parts": 10,
+    "source_triangles": 5550,
+    "system": "endocrine",
+    "triangles": 5550,
+    "warp": {
+      "anchors": 250,
+      "female_scale": 0.10703,
+      "followers": 236,
+      "lambda": 0.15,
+      "nih_fit_median_mm": 4.8,
+      "pelvis_controls": 1064,
+      "surface_controls": 2857,
+      "surface_fit_mm": {
+        "median": 2.7,
+        "p95": 13.7
+      },
+      "surface_lambda": 0.5
+    },
+    "warped_parts": 10
   },
   "lymphatic": {
     "bytes": 457224,
@@ -129,22 +171,30 @@
     "triangles": 73922
   },
   "lymphatic-female": {
-    "bytes": 147872,
-    "described": 36,
+    "bytes": 421904,
+    "described": 112,
     "file": "lymphatic-female.glb",
     "gaps_mm": {},
     "inside": {},
-    "parts": 48,
-    "source_triangles": 23682,
+    "parts": 144,
+    "source_triangles": 73922,
     "system": "lymphatic",
-    "triangles": 23682,
+    "triangles": 73922,
     "warp": {
-      "anchors": 1860,
-      "controls": 1064,
+      "anchors": 250,
+      "female_scale": 0.10703,
+      "followers": 236,
       "lambda": 0.15,
-      "nih_fit_median_mm": 4.8
+      "nih_fit_median_mm": 4.8,
+      "pelvis_controls": 1064,
+      "surface_controls": 2857,
+      "surface_fit_mm": {
+        "median": 2.7,
+        "p95": 13.7
+      },
+      "surface_lambda": 0.5
     },
-    "warped_parts": 48
+    "warped_parts": 144
   },
   "muscular": {
     "bytes": 4955268,
@@ -166,22 +216,30 @@
     "triangles": 991167
   },
   "muscular-female": {
-    "bytes": 2086620,
-    "described": 178,
+    "bytes": 4400592,
+    "described": 545,
     "file": "muscular-female.glb",
     "gaps_mm": {},
     "inside": {},
-    "parts": 219,
-    "source_triangles": 518476,
+    "parts": 675,
+    "source_triangles": 991167,
     "system": "muscular",
-    "triangles": 518458,
+    "triangles": 991123,
     "warp": {
-      "anchors": 1860,
-      "controls": 1064,
+      "anchors": 250,
+      "female_scale": 0.10703,
+      "followers": 236,
       "lambda": 0.15,
-      "nih_fit_median_mm": 4.8
+      "nih_fit_median_mm": 4.8,
+      "pelvis_controls": 1064,
+      "surface_controls": 2857,
+      "surface_fit_mm": {
+        "median": 2.7,
+        "p95": 13.7
+      },
+      "surface_lambda": 0.5
     },
-    "warped_parts": 219
+    "warped_parts": 675
   },
   "nervous": {
     "bytes": 2857432,
@@ -203,22 +261,30 @@
     "triangles": 562504
   },
   "nervous-female": {
-    "bytes": 266344,
-    "described": 59,
+    "bytes": 2749940,
+    "described": 486,
     "file": "nervous-female.glb",
     "gaps_mm": {},
     "inside": {},
-    "parts": 79,
-    "source_triangles": 46649,
+    "parts": 580,
+    "source_triangles": 562504,
     "system": "nervous",
-    "triangles": 46649,
+    "triangles": 562433,
     "warp": {
-      "anchors": 1860,
-      "controls": 1064,
+      "anchors": 250,
+      "female_scale": 0.10703,
+      "followers": 236,
       "lambda": 0.15,
-      "nih_fit_median_mm": 4.8
+      "nih_fit_median_mm": 4.8,
+      "pelvis_controls": 1064,
+      "surface_controls": 2857,
+      "surface_fit_mm": {
+        "median": 2.7,
+        "p95": 13.7
+      },
+      "surface_lambda": 0.5
     },
-    "warped_parts": 79
+    "warped_parts": 580
   },
   "reproductive": {
     "bytes": 58216,
@@ -240,7 +306,7 @@
     "triangles": 8211
   },
   "reproductive-female": {
-    "bytes": 809940,
+    "bytes": 809960,
     "clearance": {
       "Coccyx": 0.0,
       "Hip bone.l": 0.0,
@@ -263,10 +329,18 @@
     "source_triangles": 78244,
     "triangles": 23462,
     "warp": {
-      "anchors": 1860,
-      "controls": 1064,
+      "anchors": 250,
+      "female_scale": 0.10703,
+      "followers": 236,
       "lambda": 0.15,
-      "nih_fit_median_mm": 4.8
+      "nih_fit_median_mm": 4.8,
+      "pelvis_controls": 1064,
+      "surface_controls": 2857,
+      "surface_fit_mm": {
+        "median": 2.7,
+        "p95": 13.7
+      },
+      "surface_lambda": 0.5
     }
   },
   "respiratory": {
@@ -288,6 +362,32 @@
     ],
     "triangles": 43626
   },
+  "respiratory-female": {
+    "bytes": 228428,
+    "described": 35,
+    "file": "respiratory-female.glb",
+    "gaps_mm": {},
+    "inside": {},
+    "parts": 36,
+    "source_triangles": 43626,
+    "system": "respiratory",
+    "triangles": 43626,
+    "warp": {
+      "anchors": 250,
+      "female_scale": 0.10703,
+      "followers": 236,
+      "lambda": 0.15,
+      "nih_fit_median_mm": 4.8,
+      "pelvis_controls": 1064,
+      "surface_controls": 2857,
+      "surface_fit_mm": {
+        "median": 2.7,
+        "p95": 13.7
+      },
+      "surface_lambda": 0.5
+    },
+    "warped_parts": 36
+  },
   "skeletal": {
     "bytes": 2770572,
     "described": 588,
@@ -308,22 +408,30 @@
     "triangles": 417597
   },
   "skeletal-female": {
-    "bytes": 352204,
-    "described": 77,
+    "bytes": 2626540,
+    "described": 588,
     "file": "skeletal-female.glb",
     "gaps_mm": {},
     "inside": {},
-    "parts": 82,
-    "source_triangles": 61453,
+    "parts": 690,
+    "source_triangles": 417597,
     "system": "skeletal",
-    "triangles": 61453,
+    "triangles": 417583,
     "warp": {
-      "anchors": 1860,
-      "controls": 1064,
+      "anchors": 250,
+      "female_scale": 0.10703,
+      "followers": 236,
       "lambda": 0.15,
-      "nih_fit_median_mm": 4.8
+      "nih_fit_median_mm": 4.8,
+      "pelvis_controls": 1064,
+      "surface_controls": 2857,
+      "surface_fit_mm": {
+        "median": 2.7,
+        "p95": 13.7
+      },
+      "surface_lambda": 0.5
     },
-    "warped_parts": 82
+    "warped_parts": 690
   },
   "urinary": {
     "bytes": 46616,
@@ -345,7 +453,7 @@
     "triangles": 7513
   },
   "urinary-female": {
-    "bytes": 351092,
+    "bytes": 350024,
     "described": 8,
     "file": "urinary-female.glb",
     "fit_median_mm": 4.8,
@@ -368,10 +476,18 @@
     "system": "urinary",
     "triangles": 27970,
     "warp": {
-      "anchors": 1860,
-      "controls": 1064,
+      "anchors": 250,
+      "female_scale": 0.10703,
+      "followers": 236,
       "lambda": 0.15,
-      "nih_fit_median_mm": 4.8
+      "nih_fit_median_mm": 4.8,
+      "pelvis_controls": 1064,
+      "surface_controls": 2857,
+      "surface_fit_mm": {
+        "median": 2.7,
+        "p95": 13.7
+      },
+      "surface_lambda": 0.5
     },
     "warped_parts": 6
   }

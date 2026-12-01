@@ -216,7 +216,7 @@ async function pickCluster(cluster) {
     const layer = viewer.layerState(system.id);
     if (layer?.status !== 'ready') { announce(`Wait for the ${system.name} to finish loading.`); return; }
     // One copy per structure, in the cluster's own order: a left and right pair shows once, without its side.
-    const all = [...layer.parts.values()].filter(p => AnatomyLayersCore.shownFor(p.userData, viewer.bodySex())), parts = [], names = [];
+    const all = [...layer.parts.values()], parts = [], names = [];
     for (const entry of cluster.parts) {
         for (const part of all.filter(p => inCluster(entry, p.userData.name))) {
             const name = part.userData.name.replace(/ \((left|right)\)$/, '');
@@ -347,7 +347,7 @@ async function toggleSystem(system) {
     renderAll();
 }
 
-// ── Body: Male shows today's model. Female swaps in each system's female parts (viewer.setBodySex) and lists the
+// ── Body: Male shows today's model. Female loads each system's female body (viewer.setBodySex) and lists the
 //    Female Reproductive System in place of the male one; a reproductive system that was on stays on, swapped. ──
 let bodySex = 'male';
 const bodyButtons = [...document.querySelectorAll('.body-sex__btn')];
