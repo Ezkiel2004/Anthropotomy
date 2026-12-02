@@ -152,8 +152,9 @@
 .sidebar.collapsed .sidebar-nav { padding-left: 6px; padding-right: 6px; }
 .sidebar.collapsed .nav-item { justify-content: center; gap: 0; padding-left: 0; padding-right: 0; }
 .sidebar.collapsed .nav-label,
-.sidebar.collapsed .nav-badge,
 .sidebar.collapsed .nav-item::after { display: none; }
+/* Badge counts are shown by scripts with an inline display, which would beat a plain rule and push the icon off centre. */
+.sidebar.collapsed .nav-badge { display: none !important; }
 
 /* Sidebar Footer */
 .sidebar-footer {

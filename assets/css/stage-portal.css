@@ -166,6 +166,10 @@
 .sd-bar i{width:100%;height:calc(var(--v) * .08rem);min-height:.375rem;border-radius:.5rem .5rem .25rem .25rem;background:var(--st-sky);transform-origin:bottom;animation:sd-grow .8s var(--st-ease) both;animation-delay:calc(var(--i) * 70ms)}
 .sd-bar.is-review i{background:var(--st-coral)}
 .sd-bar-day{color:var(--st-muted);font-size:.75rem;font-weight:600;white-space:nowrap}
+/* Study days on My Progress: one thin bar per day for four weeks, minutes above the days studied */
+.sd-chart--days{gap:3px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.sd-chart--days .sd-bar-value{font-size:.625rem}
+@media (max-width:39.99rem){.sd-chart--days .sd-bar-value{visibility:hidden}}
 .sd-achievements{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.75rem}
 .sd-ach{display:grid;gap:.25rem;align-content:start;padding:1rem;border-radius:1.125rem;background:var(--st-raised)}
 .sd-ach-icon{display:grid;place-items:center;width:2.5rem;height:2.5rem;margin-bottom:.5rem;border-radius:50%;background:var(--st-raised-2);color:var(--st-muted)}

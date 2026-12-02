@@ -9,9 +9,9 @@
   <link rel="preload" href="../assets/fonts/bungee-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin/>
   <link rel="preload" href="../assets/fonts/plus-jakarta-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin/>
   <link rel="stylesheet" href="../assets/css/global.css?v=20261112-dialogs1"/>
-  <link rel="stylesheet" href="../assets/css/sidebar.css?v=20261112-rail1"/>
+  <link rel="stylesheet" href="../assets/css/sidebar.css?v=20261202-rail2"/>
   <link rel="stylesheet" href="../assets/css/student-portal.css?v=20261019-acct1"/>
-  <link rel="stylesheet" href="../assets/css/stage-portal.css?v=20261112-title1"/>
+  <link rel="stylesheet" href="../assets/css/stage-portal.css?v=20261202-days1"/>
   <link rel="stylesheet" href="../assets/css/minimal-portal.css?v=20261112-expl1"/>
   <script type="module" src="../assets/js/portal-motion.js?v=20261026-layer6"></script>
 </head>
@@ -146,9 +146,15 @@ async function loadProgress() {
     document.getElementById('statStudyDays').textContent = Number(summary?.study_days_month) || 0;
     document.getElementById('statStudyHours').textContent = fmtStudyTime(summary?.total_time_hours);
 
+    // Minutes studied each day as bars, oldest first; the longest day is the tallest bar
     const calendar = study_calendar || [];
-    document.getElementById('studyDays').innerHTML = studyStrip(calendar);
-    document.getElementById('activityCount').textContent = `Studied on ${plural(calendar.filter(d => d.minutes > 0).length, 'day')}`;
+    const most = Math.max(1, ...calendar.map(d => d.minutes));
+    const dayName = iso => parseDay(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    document.getElementById('studyDays').innerHTML = !calendar.length ? '' : `
+      <div class="sd-chart sd-chart--days" style="--n:${calendar.length}" role="img" aria-label="Minutes studied each day, oldest first: ${calendar.map(d => d.minutes).join(', ')}">${calendar.map((d, i) => `
+        <div class="sd-bar" style="--v:${Math.round(d.minutes / most * 100)};--i:${i / 2}" title="${dayName(d.date)}: ${d.minutes ? d.minutes + ' min' : 'no study'}"><span class="sd-bar-value">${d.minutes || ''}</span><i></i></div>`).join('')}</div>
+      <div class="study-strip-axis"><span>${dayName(calendar[0].date)}</span><span>Today</span></div>`;
+    document.getElementById('activityCount').textContent = `Minutes per day. Studied on ${plural(calendar.filter(d => d.minutes > 0).length, 'day')}`;
   } catch (err) {
     const error = document.getElementById('progressError');
     error.hidden = false;
