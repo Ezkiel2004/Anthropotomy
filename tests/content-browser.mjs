@@ -1331,7 +1331,7 @@ check(!(await titlesUnder('all')).includes('Empty filter fixture'),'A quiz with 
 const rows=(await api('assessments.php')).data;
 check(await evaluate(`${JSON.stringify(['multiple_choice','true_false','identification','hotspot'])}.every(t=>document.querySelector('#typeFilterChips [data-qtype="'+t+'"] .chip-count').textContent===${JSON.stringify('')}+({${['multiple_choice','true_false','identification','hotspot'].map(t=>`${t}:${rows.filter(r=>r.question_types[t]>0).length}`).join(',')}})[t])&&document.getElementById('countAll').textContent===${JSON.stringify(String(rows.length))}`),'Each chip count equals the API rows holding that question type');
 await navigate('/student/dashboard.html');
-check(await waitFor(`document.getElementById('recentScoresTable')`),'Student dashboard loads');
+check(await waitFor(`document.getElementById('scoreChartEmpty')`),'Student dashboard loads');
 check(await evaluate(`![...document.querySelectorAll('th')].some(h=>h.textContent==='Type')`),'Recent results have no Type column');
 
 // ── Body-system shelf: hidden scrollbar, but the mouse can still reach every card ──

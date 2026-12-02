@@ -22,7 +22,6 @@
         assert(element('systemProgressGrid').textContent.includes('No lessons yet') && element('systemProgressGrid').querySelector('a[href^="anatomy.html"]'), 'Empty system offers the 3D explorer');
         assert(element('dashboardEncouragement').textContent.includes('good place to start'), 'No study days yet');
         assert(!element('scoreChartCta').hidden && element('scoreChartContainer').hidden && element('scoreChartEmpty').textContent.includes('No scores yet'), 'Empty score history offers a quiz, not a chart');
-        assert(element('recentScoresWrap').hidden && element('recentScoresEmpty').textContent.includes('No quiz submissions'), 'Empty results message');
         assert(element('achievementsCard').hidden && element('scoreRow').classList.contains('is-single'), 'Without goals, achievements hide and score history takes the row');
 
         data.profile.total_lessons = 2;
@@ -38,7 +37,6 @@
         assert(element('systemProgressGrid').textContent.includes('2 lessons') && !/\d of \d/.test(element('systemProgressGrid').textContent), 'System cards count lessons, not completion');
         assert(element('scoreChartCta').hidden && !element('scoreChartContainer').hidden && element('scoreChartContainer').querySelectorAll('.sd-bar').length === 2, 'Score bars drawn once scores exist');
         assert(element('scoreChartContainer').querySelector('.sd-bar').style.getPropertyValue('--v') === '0', 'Real zero scores preserved, oldest first');
-        assert(element('recentScoresTable').rows.length === 2, 'Recent results populated');
         assert(element('achievementList').children.length === 2 && !element('achievementsCard').hidden, 'Achievement badges shown when goals exist');
 
         data.upcoming_assessments = [{ assessment_id: 5, title: 'Bones quiz', due_date: '2020-01-01', time_limit_mins: 20 }];
@@ -50,7 +48,6 @@
         submissions = [{ ...submission, score: null }, { ...submission, score: 'invalid' }];
         await loadRecentScoresAndChart();
         assert(element('scoreChartContainer').hidden, 'Invalid scores cannot draw a chart');
-        assert(!element('recentScoresTable').textContent.includes('NaN'), 'Invalid scores cannot render NaN in results');
 
         fail = true;
         await render();
