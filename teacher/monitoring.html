@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="../assets/css/teacher.css?v=20261016-stage4"/>
   <link rel="stylesheet" href="../assets/css/teacher-dashboard.css?v=20261112-title1"/>
   <link rel="stylesheet" href="../assets/css/teacher-portal.css?v=20261016-stage4"/>
-  <link rel="stylesheet" href="../assets/css/stage-portal.css?v=20261112-title1"/>
+  <link rel="stylesheet" href="../assets/css/stage-portal.css?v=20261202-days1"/>
   <link rel="stylesheet" href="../assets/css/minimal-portal.css?v=20261112-expl1"/>
   <script type="module" src="../assets/js/portal-motion.js?v=20261026-fullcard"></script>
 </head>
@@ -133,7 +133,7 @@
   </div>
 </div>
 
-<script src="../assets/js/app.js?v=20261201-roles1"></script>
+<script src="../assets/js/app.js?v=20261202-days1"></script>
 <script>
 Auth.requireAuthSync('teacher');
 
@@ -298,8 +298,8 @@ async function viewStudent(userId) {
         </div>
       </div>
 
-      <div style="font-size:0.85rem;font-weight:600;color:var(--text-primary);margin-bottom:var(--space-3);">Study days, last 4 weeks · last studied ${escHtml(fmtLastStudied(s.last_studied_on))}</div>
-      <div style="margin-bottom:var(--space-5);">${studyStrip(s.study_calendar || [])}</div>
+      <div style="font-size:0.85rem;font-weight:600;color:var(--text-primary);margin-bottom:var(--space-3);">Study days, last 4 weeks, in minutes per day · last studied ${escHtml(fmtLastStudied(s.last_studied_on))}</div>
+      <div style="margin-bottom:var(--space-5);">${studyBars(s.study_calendar || [])}</div>
 
       <div style="font-size:0.85rem;font-weight:600;color:var(--text-primary);margin-bottom:var(--space-3);">Recent Quiz Submissions</div>
       ${submissions.length === 0 ? '<div style="color:var(--text-muted);font-size:0.8rem;padding:var(--space-3);">No quiz submissions yet.</div>' : `

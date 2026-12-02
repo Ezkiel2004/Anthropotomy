@@ -529,6 +529,16 @@ function studyStrip(calendar = []) {
         + (first ? `<div class="study-strip-axis"><span>${day(first.date)}</span><span>Today</span></div>` : '');
 }
 
+// Study days as a bar graph, oldest first: minutes per day, the longest day the tallest bar.
+function studyBars(calendar = []) {
+    if (!calendar.length) return '';
+    const day = iso => parseDay(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    const most = Math.max(1, ...calendar.map(d => d.minutes));
+    return `<div class="sd-chart sd-chart--days" style="--n:${calendar.length}" role="img" aria-label="Minutes studied each day, oldest first: ${calendar.map(d => d.minutes).join(', ')}">${calendar.map((d, i) => `
+        <div class="sd-bar" style="--v:${Math.round(d.minutes / most * 100)};--i:${i / 2}" title="${day(d.date)}: ${d.minutes ? d.minutes + ' min' : 'no study'}"><span class="sd-bar-value">${d.minutes || ''}</span><i></i></div>`).join('')}</div>`
+        + `<div class="study-strip-axis"><span>${day(calendar[0].date)}</span><span>Today</span></div>`;
+}
+
 // A study date ('YYYY-MM-DD') as Today, Yesterday or a date; Never when there is none.
 function fmtLastStudied(iso) {
     if (!iso) return 'Never';
