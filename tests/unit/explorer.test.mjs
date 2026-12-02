@@ -147,18 +147,25 @@ test('inCluster matches a name exactly or on either side', () => {
     assert.ok(!inCluster('Frontal bone', 'Sinus of frontal bone'));
 });
 
-test('every study cluster names real parts of its system', async () => {
+test('every study section names real parts of its system, in the male and female body', async () => {
     const {readFile} = await import('node:fs/promises');
     const layers = new URL('../../system_model/layers/', import.meta.url);
     const clusters = JSON.parse(await readFile(new URL('clusters.json', layers)));
     for (const [system, list] of Object.entries(clusters)) {
-        // Every named part in the layer GLB (parts.json leaves out parts without a description).
-        const glb = await readFile(new URL(system + '.glb', layers)).catch(() => null);
-        assert.ok(glb, `clusters.json: unknown system "${system}"`);
-        const names = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8')).nodes.filter(node => node.extras?.part_id).map(node => node.extras.name);
-        for (const cluster of list) {
-            assert.ok(cluster.name && cluster.parts.length, `${system}: every cluster needs a name and parts`);
-            for (const entry of cluster.parts) assert.ok(names.some(name => inCluster(entry, name)), `${system} / ${cluster.name}: no part named "${entry}"`);
+        // The reproductive systems are one per body; every other system has a male and a female layer.
+        for (const file of system.startsWith('reproductive') ? [system] : [system, system + '-female']) {
+            // Every named part in the layer GLB (parts.json leaves out parts without a description).
+            const glb = await readFile(new URL(file + '.glb', layers)).catch(() => null);
+            assert.ok(glb, `clusters.json: no layer "${file}.glb"`);
+            const names = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8')).nodes.filter(node => node.extras?.part_id).map(node => node.extras.name);
+            for (const cluster of list) {
+                assert.ok(cluster.name && cluster.parts.length, `${system}: every section needs a name and pieces`);
+                // A piece is a part name, or {name, parts} shown as one piece.
+                for (const piece of cluster.parts) {
+                    assert.ok((piece.name || piece) && (piece.parts || [piece]).length, `${system} / ${cluster.name}: a piece needs a name and parts`);
+                    for (const entry of piece.parts || [piece]) assert.ok(names.some(name => inCluster(entry, name)), `${file} / ${cluster.name}: no part named "${entry}"`);
+                }
+            }
         }
     }
 });

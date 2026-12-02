@@ -211,21 +211,21 @@ function showTrivia(part) {
         triviaBubble.style.visibility = behind ? 'hidden' : '';
     });
 }
-// A study cluster: switch its system on if needed, then lay its parts out in the tray beside the body, named.
+// A study section: switch its system on if needed, then lay its pieces out in the tray beside the body, named.
+// A piece is a part ("Femur") or a named group of parts ({name: "Carpals", parts: [...]}) shown as one.
 async function pickCluster(cluster) {
     const system = AnatomyData.getSystem(contextSystem.id);
     if (!enabledOrder.includes(system.id)) await toggleSystem(system);
     const layer = viewer.layerState(system.id);
     if (layer?.status !== 'ready') { announce(`Wait for the ${system.name} to finish loading.`); return; }
-    // One copy per structure, in the cluster's own order: a left and right pair shows once, without its side.
-    const all = [...layer.parts.values()], parts = [], names = [];
-    for (const entry of cluster.parts) {
-        for (const part of all.filter(p => inCluster(entry, p.userData.name))) {
-            const name = part.userData.name.replace(/ \((left|right)\)$/, '');
-            if (!names.includes(name)) { names.push(name); parts.push(part); }
-        }
+    // A name without a side takes one copy, the left one, so a pair shows once; a name with a side takes that part.
+    const all = [...layer.parts.values()], groups = [], names = [];
+    const find = entry => { const found = all.filter(p => inCluster(entry, p.userData.name)); return found.find(p => !p.userData.name.endsWith(' (right)')) || found[0]; };
+    for (const piece of cluster.parts) {
+        const group = (piece.parts || [piece]).map(find).filter(Boolean);
+        if (group.length) { groups.push(group); names.push(piece.name || piece); }
     }
-    if (!parts.length) { announce(`${cluster.name} is not in this model.`); return; }
+    if (!groups.length) { announce(`${cluster.name} is not in this model.`); return; }
     focusVersion++;
     hideTrivia();
     // The tray needs the whole viewer: fold the systems menu and the info panel away until the tray closes
@@ -233,10 +233,10 @@ async function pickCluster(cluster) {
     trayRestore ??= {panel: isOpen(), systems: !systemsMenu.classList.contains('is-collapsed')};
     setOpen(false, {persist: false});
     setSystemsOpen(false, {persist: false});
-    viewer.openTray(parts, names);
+    viewer.openTray(groups, names);
     renderSelection({title: cluster.name, items: names});
     renderAbout(contextSystem);
-    names.forEach(name => viewed.add(name)); interactions++;
+    groups.flat().forEach(part => viewed.add(part.userData.name.replace(/ \((left|right)\)$/, ''))); interactions++;
     announce(`${cluster.name}: ${names.length} structures laid out beside the body.`);
 }
 function handlePartClick(part) {

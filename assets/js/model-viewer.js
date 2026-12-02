@@ -261,7 +261,7 @@ const AnatomyViewer = {
         const layer = this.layers.get(id); if (!layer) return;
         layer.disposed = true; this.layers.delete(id);
         if (this.focusedPart && this.focusedPart.userData.layerId === id) this.clearFocus();
-        if (this.tray?.items[0].part.userData.layerId === id) this.disposeTray(); // its copies use this layer's geometry
+        if (this.tray?.items[0].parts[0].userData.layerId === id) this.disposeTray(); // its copies use this layer's geometry
         if (this.hoveredPart && this.hoveredPart.userData.layerId === id) this.setHover(null);
         if (layer.root) { this.world.remove(layer.root); this.disposeObject(layer.root); layer.root = null; }
         layer.parts.clear();
@@ -382,12 +382,14 @@ const AnatomyViewer = {
     },
     restoreMinDistance() { if (this.baseMinDistance != null) this.controls.minDistance = this.baseMinDistance; },
 
-    // ── Section tray: a study cluster's parts fly out of the faded body into a grid beside it, facing the
-    //    viewer, each scaled to the same cell size (not to scale) with its name underneath. The tray holds
-    //    copies that share the parts' geometry; the originals hide until the copies fly back. ──
-    openTray(parts, names) {
+    // ── Section tray: a study section's pieces fly out of the faded body into a grid beside it, facing the
+    //    viewer, each scaled to the same cell size (not to scale) with its name underneath. A piece is a group
+    //    of parts (the carpals) shown as one. The tray holds copies that share the parts' geometry; the
+    //    originals hide until the copies fly back. ──
+    openTray(groups, names) {
         this.closeTray(true);
-        if (!parts.length) return;
+        if (!groups.length) return;
+        const parts = groups.flat();
         if (!this.focusedPart) this.savedView = {position: this.camera.position.clone(), target: this.controls.target.clone()};
         this.focusedPart = parts[0]; this.focusedParts = new Set(parts);
         this.applyMaterials(); this.setHover(null); this.tween = null;
@@ -400,8 +402,8 @@ const AnatomyViewer = {
         // A near-square grid as tall as the body; three rows at least, so a short section still gets sensible cells.
         // A portrait screen (a phone) gets a narrow grid and frames the tray alone: the body would leave no room.
         const portrait = this.camera.aspect < .9;
-        const cols = portrait ? Math.min(3, Math.ceil(Math.sqrt(parts.length * .4))) : Math.min(6, Math.ceil(Math.sqrt(parts.length * .8)));
-        const rows = Math.ceil(parts.length / cols);
+        const cols = portrait ? Math.min(3, Math.ceil(Math.sqrt(groups.length * .4))) : Math.min(6, Math.ceil(Math.sqrt(groups.length * .8)));
+        const rows = Math.ceil(groups.length / cols);
         const cell = halfHeight * 2 / Math.max(rows, 3);
         const group = new THREE.Group();
         group.position.copy(center).addScaledVector(right, -(halfWidth + cell * .5 + cols * cell / 2)); // left of the body: the info panel covers the right
@@ -411,13 +413,15 @@ const AnatomyViewer = {
         const note = Object.assign(document.createElement('div'), {className: 'part-tray__note', textContent: 'Not to scale'});
         box.append(note); this.canvas.parentElement.append(box);
         const unturn = facing.clone().invert();
-        const items = parts.map((part, i) => {
+        const items = groups.map((members, i) => {
             const content = new THREE.Group();
-            part.updateMatrixWorld(true);
-            part.traverse(node => {
-                if (!node.isMesh || !node.userData.baseMaterial) return;
-                const copy = new THREE.Mesh(node.geometry, node.userData.baseMaterial);
-                copy.applyMatrix4(node.matrixWorld); content.add(copy);
+            members.forEach(part => {
+                part.updateMatrixWorld(true);
+                part.traverse(node => {
+                    if (!node.isMesh || !node.userData.baseMaterial) return;
+                    const copy = new THREE.Mesh(node.geometry, node.userData.baseMaterial);
+                    copy.applyMatrix4(node.matrixWorld); content.add(copy);
+                });
             });
             const sphere = new THREE.Box3().setFromObject(content).getBoundingSphere(new THREE.Sphere());
             content.position.copy(sphere.center).negate();
@@ -428,10 +432,10 @@ const AnatomyViewer = {
             const to = new THREE.Vector3((col - (cols - 1) / 2) * cell, ((rows - 1) / 2 - row) * cell + cell * .14, 0);
             const from = group.worldToLocal(sphere.center.clone());
             pivot.position.copy(from);
-            part.visible = false;
+            members.forEach(part => { part.visible = false; });
             const label = Object.assign(document.createElement('div'), {className: 'part-tray__label', textContent: names[i]});
             box.append(label);
-            return {part, pivot, from, to, size: cell * .55 / Math.max(sphere.radius * 2, 1e-6), label};
+            return {parts: members, pivot, from, to, size: cell * .55 / Math.max(sphere.radius * 2, 1e-6), label};
         });
         this.tray = {group, items, cell, rows, box, note, start: performance.now(), closing: false, done: false, panBounds: this.panBounds};
         // Frame the body and the tray together, keeping the viewing direction so the tray still faces the viewer.
@@ -497,7 +501,7 @@ const AnatomyViewer = {
     disposeTray() {
         const tray = this.tray; if (!tray) return;
         this.scene.remove(tray.group); // the copies share geometry and materials with the parts, so nothing is disposed
-        tray.items.forEach(item => { item.part.visible = true; });
+        tray.items.forEach(item => item.parts.forEach(part => { part.visible = true; }));
         tray.box.remove();
         // closeTray already handed rotation and pan limits back; restoring again could undo a newer resetView.
         if (!tray.closing) { this.controls.enableRotate = true; this.panBounds = tray.panBounds; }

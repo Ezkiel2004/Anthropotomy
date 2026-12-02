@@ -83,7 +83,7 @@ await run(async () => { await AnatomyViewer.setBodySex('female'); await AnatomyV
 check(requests.slice(before).join() === 'urinary-female' && await run(() => Boolean(part('fem_urethra'))), '6. In Female a layer loads only its female file');
 
 // 7. The study tray closes on a body switch.
-await run(async () => { AnatomyViewer.openTray([part('fem_urinary_bladder')], ['Urinary bladder']); await AnatomyViewer.setBodySex('male'); });
+await run(async () => { AnatomyViewer.openTray([[part('fem_urinary_bladder')]], ['Urinary bladder']); await AnatomyViewer.setBodySex('male'); });
 check(await run(() => AnatomyViewer.tray === null && part('za_urinary_bladder')?.visible === true), '7. The tray closes on a body switch');
 
 // 8. Circulatory: the ovarian vessels take the testicular ones' place.
