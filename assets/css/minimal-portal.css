@@ -153,25 +153,25 @@ body.stage-portal .sd-go:hover { transform: translateY(-2px); }
   body.stage-portal.teacher-dashboard :is(.module-card, .announcement-card, .media-card):hover { transform: none; }
 }
 
-/* ── Dashboards fit one screen. On a laptop or desktop the page is a grid exactly as tall as the
-   window: headings, the next step and the stats take what they need, the panels share the rest, and
-   a list longer than its panel scrolls inside it, so the page itself never scrolls. Phones and
-   tablets keep the stacked, scrolling layout. ── */
+/* ── Dashboards fit one screen, on every device. The page is a grid exactly as tall as the window:
+   headings, the next step and the stats take what they need, the panels share the rest, and a list
+   longer than its panel scrolls inside it, so the page itself never scrolls. A laptop or desktop
+   shows every panel at once; a phone or tablet shows them as a row of cards swiped sideways, like
+   the body-systems shelf. Windows too short for this (a phone held sideways) keep the scrolling page. ── */
 body.dashboard-page .dash-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
 body.dashboard-page .dash-grid > .card { display: flex; flex-direction: column; min-width: 0; }
+body.dashboard-page .sd-panels { display: contents; }
 body.dashboard-page .sd-h > .section-title { margin: 0; }
 body.dashboard-page .row-list { grid-template-columns: minmax(0, 1fr); }
 body.dashboard-page .row-meta { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 body.dashboard-page .row-end.is-pass { color: #5fe3b6; }
 body.dashboard-page .row-end small { display: block; color: var(--st-muted); font-size: .6875rem; font-weight: 600; text-align: right; }
 
-@media (min-width: 1025px) and (min-height: 560px) {
-  body.dashboard-page.stage-portal .page-content {
-    box-sizing: border-box; height: 100dvh; display: grid; gap: .75rem;
-    padding: calc(var(--mn-d) + .5rem + var(--topbar-height, 56px) + .75rem) 1.5rem calc(var(--mn-d) + .75rem);
-  }
+@media (min-width: 1025px) and (min-height: 560px), (max-width: 1024px) and (min-height: 500px) {
+  body.dashboard-page.stage-portal .page-content { box-sizing: border-box; height: 100dvh; display: grid; gap: .75rem; }
   /* Panels: flex columns whose body takes the leftover height */
   body.dashboard-page :is(.dash-grid > .card, .sd-block) { display: flex; flex-direction: column; min-height: 0; }
+  body.dashboard-page .sd-block[hidden] { display: none; }
   body.dashboard-page :is(.dash-body, #upcomingList, .sd-achievements) { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #333 transparent; }
   body.dashboard-page .dash-body { display: flex; flex-direction: column; }
   body.dashboard-page .sd-link { font-size: .8125rem; }
@@ -181,23 +181,62 @@ body.dashboard-page .row-end small { display: block; color: var(--st-muted); fon
   body.dashboard-page .sd-chart { flex: 1; height: auto; min-height: 0; align-items: stretch; padding-top: 0; }
   body.dashboard-page .sd-bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .25rem; min-height: 0; }
   body.dashboard-page .sd-bar i { flex: none; height: calc((100% - 2.75rem) * var(--v) / 100); }
-
-  /* Teacher and admin: greeting, next step, stats, then five panels in three columns */
+  body.dashboard-page #studyActivity .sd-chart { gap: .25rem; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
   body.teacher-dashboard.dashboard-page .page-content { grid-template-rows: auto auto auto minmax(0, 1fr); }
-  body.teacher-dashboard.dashboard-page .page-header { margin: 0; align-items: center; }
-  body.teacher-dashboard.dashboard-page .page-header-left { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1rem; }
-  body.teacher-dashboard.dashboard-page .page-header h1 { margin: 0; font-size: 1.625rem; }
-  body.teacher-dashboard.dashboard-page .page-header p { margin: 0; font-size: .875rem; }
-  body.teacher-dashboard.dashboard-page .dashboard-date { padding: .5rem .875rem; }
-  body.teacher-dashboard.dashboard-page .next-step { min-height: 0; margin: 0; padding: .875rem 1.25rem; gap: .5rem 1rem; }
-  body.teacher-dashboard.dashboard-page .next-step .anatomy-shortcut-icon { width: 2.75rem; height: 2.75rem; }
+  body.teacher-dashboard.dashboard-page .page-header { margin: 0; }
+  body.teacher-dashboard.dashboard-page .page-header h1 { margin: 0; }
+  body.teacher-dashboard.dashboard-page .next-step { min-height: 0; margin: 0; }
   body.teacher-dashboard.dashboard-page .next-step .next-step-kicker { margin-bottom: 4px; }
-  body.teacher-dashboard.dashboard-page .next-step h2 { margin-bottom: 2px; font-size: 1.375rem; }
-  body.teacher-dashboard.dashboard-page .next-step p { font-size: .8125rem; line-height: 1.4; }
   body.teacher-dashboard.dashboard-page .next-step-actions { flex-direction: row; align-items: center; gap: 1rem; }
   body.teacher-dashboard.dashboard-page .next-step .btn-primary { min-height: 2.5rem; }
-  body.teacher-dashboard.dashboard-page .setup-list { margin: 0; padding: .5rem 0 0 3.75rem; }
   body.teacher-dashboard.dashboard-page .stats-grid { margin: 0; padding: 0; }
+  body.teacher-dashboard.dashboard-page .section-title { margin-bottom: .5rem; font-size: .9375rem; }
+  body.teacher-dashboard.dashboard-page .sd-h { margin-bottom: .5rem; }
+  body.teacher-dashboard.dashboard-page .row-link { gap: .625rem; padding: .4375rem .375rem; }
+  body.teacher-dashboard.dashboard-page .row-title { font-size: .875rem; }
+  body.teacher-dashboard.dashboard-page .row-meta { font-size: .75rem; }
+  body.student-dashboard.dashboard-page .sd-title { margin: 0; }
+  body.student-dashboard.dashboard-page .sd-sub { margin: 0; }
+  body.student-dashboard.dashboard-page .sd-next { min-height: 0; gap: .75rem; }
+  body.student-dashboard.dashboard-page .sd-next[data-kind] .sd-next-title { margin-top: .375rem; }
+  body.student-dashboard.dashboard-page .sd-next[data-kind] .sd-next-detail { margin-top: .375rem; font-size: .875rem; }
+  body.student-dashboard.dashboard-page .sd-h { margin-bottom: .5rem; }
+  body.student-dashboard.dashboard-page .sd-h-title { font-size: 1rem; }
+  body.student-dashboard.dashboard-page .sd-quiz { padding: .5rem .625rem; }
+  body.student-dashboard.dashboard-page .sd-quiz-icon { width: 2.25rem; height: 2.25rem; border-radius: .75rem; }
+  body.student-dashboard.dashboard-page .sd-quiz-title { font-size: .9375rem; }
+  body.student-dashboard.dashboard-page .sd-quiz-meta { font-size: .8125rem; }
+  body.student-dashboard.dashboard-page .sd-quiz-due { max-width: 12rem; font-size: .75rem; }
+  /* Body systems as short tiles: name on the left, its art cropped on the right */
+  body.student-dashboard.dashboard-page .sd-shelf { display: grid; gap: .5rem; margin: 0; padding: 0; overflow: visible; cursor: auto; }
+  body.student-dashboard.dashboard-page .sd-sys { display: flex; flex-direction: column; justify-content: center; height: 3.5rem; padding: .5rem .75rem; border-radius: .875rem; }
+  body.student-dashboard.dashboard-page .sd-sys img { left: auto; right: 0; width: 38%; height: 100%; object-position: 50% 20%; }
+  body.student-dashboard.dashboard-page .sd-sys-name { font-size: .75rem; }
+  body.student-dashboard.dashboard-page .sd-sys-meta { margin-top: .125rem; font-size: .6875rem; }
+  /* Achievements as small chips: icon, name and state */
+  body.student-dashboard.dashboard-page .sd-achievements { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .375rem; align-content: start; }
+  body.student-dashboard.dashboard-page .sd-ach { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 .5rem; padding: .375rem .5rem; border-radius: .75rem; }
+  body.student-dashboard.dashboard-page .sd-ach-icon { grid-row: span 2; width: 1.75rem; height: 1.75rem; margin: 0; }
+  body.student-dashboard.dashboard-page .sd-ach-icon svg { width: 1rem; height: 1rem; }
+  body.student-dashboard.dashboard-page .sd-ach-name { overflow: hidden; font-size: .75rem; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; }
+  body.student-dashboard.dashboard-page .sd-ach-state { font-size: .6875rem; }
+}
+
+/* Laptop and desktop: every panel at once */
+@media (min-width: 1025px) and (min-height: 560px) {
+  body.dashboard-page.stage-portal .page-content { padding: calc(var(--mn-d) + .5rem + var(--topbar-height, 56px) + .75rem) 1.5rem calc(var(--mn-d) + .75rem); }
+
+  /* Teacher and admin: greeting, next step, stats, then five panels in three columns */
+  body.teacher-dashboard.dashboard-page .page-header { align-items: center; }
+  body.teacher-dashboard.dashboard-page .page-header-left { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1rem; }
+  body.teacher-dashboard.dashboard-page .page-header h1 { font-size: 1.625rem; }
+  body.teacher-dashboard.dashboard-page .page-header p { margin: 0; font-size: .875rem; }
+  body.teacher-dashboard.dashboard-page .dashboard-date { padding: .5rem .875rem; }
+  body.teacher-dashboard.dashboard-page .next-step { padding: .875rem 1.25rem; gap: .5rem 1rem; }
+  body.teacher-dashboard.dashboard-page .next-step .anatomy-shortcut-icon { width: 2.75rem; height: 2.75rem; }
+  body.teacher-dashboard.dashboard-page .next-step h2 { margin-bottom: 2px; font-size: 1.375rem; }
+  body.teacher-dashboard.dashboard-page .next-step p { font-size: .8125rem; line-height: 1.4; }
+  body.teacher-dashboard.dashboard-page .setup-list { margin: 0; padding: .5rem 0 0 3.75rem; }
   body.teacher-dashboard.dashboard-page .stats-grid .stat-card { padding: .625rem 1.25rem; }
   body.teacher-dashboard.dashboard-page .stats-grid .stat-info { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: .5rem; }
   body.teacher-dashboard.dashboard-page .stats-grid .stat-value { font-size: 1.5rem; }
@@ -214,12 +253,6 @@ body.dashboard-page .row-end small { display: block; color: var(--st-muted); fon
   body.teacher-dashboard.dashboard-page .dash-study { grid-area: study; }
   body.teacher-dashboard.dashboard-page .dash-subs { grid-area: subs; }
   body.teacher-dashboard.dashboard-page .dash-grid > .card { padding: .875rem 1.125rem; }
-  body.teacher-dashboard.dashboard-page .section-title { margin-bottom: .5rem; font-size: .9375rem; }
-  body.teacher-dashboard.dashboard-page .sd-h { margin-bottom: .5rem; }
-  body.teacher-dashboard.dashboard-page .row-link { gap: .625rem; padding: .4375rem .375rem; }
-  body.teacher-dashboard.dashboard-page .row-title { font-size: .875rem; }
-  body.teacher-dashboard.dashboard-page .row-meta { font-size: .75rem; }
-  body.teacher-dashboard.dashboard-page #studyActivity .sd-chart { gap: .25rem; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
 
   /* Student: greeting line, next step beside the quizzes, the body systems, then scores beside achievements */
   body.student-dashboard.dashboard-page .page-content.sd {
@@ -229,12 +262,10 @@ body.dashboard-page .row-end small { display: block; color: var(--st-muted); fon
   }
   body.student-dashboard.dashboard-page :is(.sd-top, .sd-row) { display: contents; }
   body.student-dashboard.dashboard-page .sd-hello { grid-area: hello; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1rem; }
-  body.student-dashboard.dashboard-page .sd-title { margin: 0; font-size: 1.625rem; }
-  body.student-dashboard.dashboard-page .sd-sub { margin: 0; }
+  body.student-dashboard.dashboard-page .sd-title { font-size: 1.625rem; }
   body.student-dashboard.dashboard-page .sd-date { order: 1; margin-left: auto; }
-  body.student-dashboard.dashboard-page .sd-next { grid-area: next; min-height: 0; gap: .75rem; padding: 1.125rem 1.25rem; }
-  body.student-dashboard.dashboard-page .sd-next[data-kind] .sd-next-title { margin-top: .375rem; font-size: 1.5rem; }
-  body.student-dashboard.dashboard-page .sd-next[data-kind] .sd-next-detail { margin-top: .375rem; font-size: .875rem; }
+  body.student-dashboard.dashboard-page .sd-next { grid-area: next; padding: 1.125rem 1.25rem; }
+  body.student-dashboard.dashboard-page .sd-next[data-kind] .sd-next-title { font-size: 1.5rem; }
   body.student-dashboard.dashboard-page .sd-go { min-height: 2.75rem; }
   body.student-dashboard.dashboard-page .sd-go-disc { width: 2rem; height: 2rem; }
   body.student-dashboard.dashboard-page [aria-labelledby="quizzesTitle"] { grid-area: quiz; }
@@ -242,23 +273,58 @@ body.dashboard-page .row-end small { display: block; color: var(--st-muted); fon
   body.student-dashboard.dashboard-page [aria-labelledby="scoreTitle"] { grid-area: score; }
   body.student-dashboard.dashboard-page #achievementsCard { grid-area: ach; }
   body.student-dashboard.dashboard-page #scoreRow.is-single > .sd-block { grid-column: 1 / -1; }
-  body.student-dashboard.dashboard-page .sd-h { margin-bottom: .5rem; }
-  body.student-dashboard.dashboard-page .sd-h-title { font-size: 1rem; }
-  body.student-dashboard.dashboard-page .sd-quiz { padding: .5rem .625rem; }
-  body.student-dashboard.dashboard-page .sd-quiz-icon { width: 2.25rem; height: 2.25rem; border-radius: .75rem; }
-  body.student-dashboard.dashboard-page .sd-quiz-title { font-size: .9375rem; }
-  body.student-dashboard.dashboard-page .sd-quiz-meta { font-size: .8125rem; }
-  body.student-dashboard.dashboard-page .sd-quiz-due { max-width: 12rem; font-size: .75rem; }
-  /* Every body system in view, in two rows of short tiles: name on the left, its art cropped on the right */
-  body.student-dashboard.dashboard-page .sd-shelf { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; margin: 0; padding: 0; overflow: visible; cursor: auto; }
-  body.student-dashboard.dashboard-page .sd-sys { display: flex; flex-direction: column; justify-content: center; height: 3.5rem; padding: .5rem .75rem; border-radius: .875rem; }
-  body.student-dashboard.dashboard-page .sd-sys img { left: auto; right: 0; width: 38%; height: 100%; object-position: 50% 20%; }
-  body.student-dashboard.dashboard-page .sd-sys-name { font-size: .75rem; }
-  body.student-dashboard.dashboard-page .sd-sys-meta { margin-top: .125rem; font-size: .6875rem; }
-  body.student-dashboard.dashboard-page .sd-achievements { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .375rem; align-content: start; }
-  body.student-dashboard.dashboard-page .sd-ach { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 .5rem; padding: .375rem .5rem; border-radius: .75rem; }
-  body.student-dashboard.dashboard-page .sd-ach-icon { grid-row: span 2; width: 1.75rem; height: 1.75rem; margin: 0; }
-  body.student-dashboard.dashboard-page .sd-ach-icon svg { width: 1rem; height: 1rem; }
-  body.student-dashboard.dashboard-page .sd-ach-name { overflow: hidden; font-size: .75rem; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; }
-  body.student-dashboard.dashboard-page .sd-ach-state { font-size: .6875rem; }
+  /* Every body system in view, in two rows */
+  body.student-dashboard.dashboard-page .sd-shelf { grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+
+/* Phone and tablet: the headline on top, the panels as a row of cards swiped sideways */
+@media (max-width: 1024px) and (min-height: 500px) {
+  body.dashboard-page.stage-portal .page-content { padding: calc(var(--topbar-height, 56px) + 1.5rem) var(--gutter) 1rem; }
+  body.dashboard-page :is(.dash-grid, .sd-panels) {
+    display: flex; gap: .75rem; min-height: 0; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter);
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none;
+  }
+  body.dashboard-page :is(.dash-grid, .sd-panels)::-webkit-scrollbar { display: none; }
+  body.dashboard-page :is(.dash-grid > .card, .sd-panels .sd-block) { flex: 0 0 min(86%, 22rem); scroll-snap-align: start; padding: 1rem; border-radius: 1.25rem; }
+
+  /* Teacher and admin: the greeting, the next step without its explanation, and the four numbers in one row */
+  body.teacher-dashboard.dashboard-page .page-header h1 { font-size: 1.25rem; }
+  body.teacher-dashboard.dashboard-page :is(.page-header p, .page-header-right) { display: none; }
+  body.teacher-dashboard.dashboard-page .next-step { display: flex; flex-wrap: wrap; gap: .625rem; padding: .875rem 1rem; }
+  body.teacher-dashboard.dashboard-page .next-step :is(.anatomy-shortcut-icon, .anatomy-shortcut-copy p:not(.next-step-kicker), .next-step-alt) { display: none; }
+  body.teacher-dashboard.dashboard-page .next-step .anatomy-shortcut-copy { flex: 1 1 100%; }
+  body.teacher-dashboard.dashboard-page .next-step .next-step-kicker { font-size: .6875rem; }
+  body.teacher-dashboard.dashboard-page .next-step h2 { margin: 0; font-size: 1.125rem; }
+  body.teacher-dashboard.dashboard-page .section-title { font-size: .875rem; }
+  body.teacher-dashboard.dashboard-page .setup-list { display: flex; flex-wrap: wrap; gap: .25rem .875rem; margin: 0; padding: .5rem 0 0; }
+  body.teacher-dashboard.dashboard-page .setup-list :is(a, span) { font-size: .75rem; }
+  body.teacher-dashboard.dashboard-page .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  body.teacher-dashboard.dashboard-page .stats-grid .stat-card { padding: .625rem .5rem; border-top: 0; }
+  body.teacher-dashboard.dashboard-page .stats-grid .stat-card + .stat-card { border-left: 1px solid #2e2e2e; }
+  body.teacher-dashboard.dashboard-page .stats-grid .stat-value { font-size: 1rem; white-space: nowrap; }
+  body.teacher-dashboard.dashboard-page .stats-grid .stat-label { margin-top: .125rem; font-size: .6875rem; line-height: 1.25; }
+  body.teacher-dashboard.dashboard-page .stats-grid .stat-change { display: none; }
+
+  /* Student: greeting, the next step, then quizzes, body systems, scores and achievements as cards above the tab bar */
+  body.student-dashboard.dashboard-page .page-content.sd { gap: .75rem; grid-template-rows: auto auto minmax(0, 1fr); padding-bottom: calc(var(--tabbar-h) + 1.5rem); }
+  body.student-dashboard.dashboard-page .sd-row { display: contents; }
+  body.student-dashboard.dashboard-page .sd-panels .sd-block { background: var(--st-raised); }
+  body.student-dashboard.dashboard-page .sd-date { display: none; }
+  body.student-dashboard.dashboard-page .sd-title { font-size: 1.375rem; }
+  body.student-dashboard.dashboard-page .sd-sub { margin-top: .125rem; font-size: .8125rem; }
+  body.student-dashboard.dashboard-page .sd-next { padding: 1rem 1.125rem; gap: .625rem; }
+  body.student-dashboard.dashboard-page .sd-next[data-kind] .sd-next-copy { max-width: 70%; }
+  body.student-dashboard.dashboard-page .sd-next[data-kind] .sd-next-kicker { font-size: .6875rem; letter-spacing: .04em; }
+  body.student-dashboard.dashboard-page .sd-next[data-kind] .sd-next-title { margin-top: .25rem; font-size: 1.125rem; }
+  body.student-dashboard.dashboard-page .sd-h-title { font-size: .875rem; }
+  body.student-dashboard.dashboard-page .sd-next[data-kind] .sd-next-detail { font-size: .8125rem; }
+  body.student-dashboard.dashboard-page .sd-next-alt { display: none; }
+  body.student-dashboard.dashboard-page .sd-quiz-due { max-width: 6.5rem; }
+  body.student-dashboard.dashboard-page .sd-go { min-height: 2.5rem; }
+  body.student-dashboard.dashboard-page .sd-go-disc { width: 1.875rem; height: 1.875rem; }
+  body.student-dashboard.dashboard-page .sd-shelf { flex: 1; min-height: 0; overflow-y: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; scrollbar-width: none; }
+  body.student-dashboard.dashboard-page .sd-sys { height: 2.75rem; padding: .375rem .625rem; border-radius: .75rem; }
+  body.student-dashboard.dashboard-page .sd-sys-name { font-size: .6875rem; }
+  body.student-dashboard.dashboard-page .sd-sys-meta { margin-top: 0; font-size: .625rem; }
+  body.student-dashboard.dashboard-page .sd-achievements { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
