@@ -16,6 +16,8 @@ body.explorer-page { overflow: hidden; }
   --gutter: 16px;
   --panel-w: 360px;
   --sheet-h: 55dvh;
+  /* Right-edge overlays clear the stage frame (minimal-portal.css --mn-d), which covers the viewer's right edge */
+  --gutter-right: calc(var(--gutter) + var(--mn-d, 0px));
   position: relative;
   isolation: isolate;
   width: 100%;
@@ -60,7 +62,7 @@ body.explorer-page { overflow: hidden; }
 .viewer__retry { pointer-events: auto; }
 .viewer__retry:hover, .panel-btn:hover { background: rgba(255, 255, 255, .16); }
 .viewer__retry:focus-visible, .panel-btn:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
-.explorer.is-panel-open .viewer__state { padding-right: calc(var(--panel-w) + 2 * var(--gutter)); }
+.explorer.is-panel-open .viewer__state { padding-right: calc(var(--panel-w) + var(--gutter) + var(--gutter-right)); }
 
 /* ── Toolbar ── */
 .toolbar {
@@ -163,7 +165,7 @@ body.explorer-page { overflow: hidden; }
 /* ── Info panel: its "Description" header hides it. Hidden, it shrinks into the "Description" corner button
    (.info-pill), which springs it back out with a slight bounce. ── */
 .info-panel {
-  position: absolute; top: var(--gutter); right: var(--gutter); bottom: var(--gutter); z-index: 20;
+  position: absolute; top: var(--gutter); right: var(--gutter-right); bottom: var(--gutter); z-index: 20;
   width: var(--panel-w); max-width: calc(100% - 32px);
   display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
   background: var(--glass-strong); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
@@ -174,7 +176,7 @@ body.explorer-page { overflow: hidden; }
 .info-panel:not(.is-open) { transform: scale(.12); opacity: 0; visibility: hidden; pointer-events: none; }
 .info-panel.is-open { transition: transform .38s cubic-bezier(.34, 1.4, .5, 1), opacity .16s ease-out, visibility 0s; }
 .info-pill {
-  position: absolute; top: var(--gutter); right: var(--gutter); z-index: 20;
+  position: absolute; top: var(--gutter); right: var(--gutter-right); z-index: 20;
   display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px;
   border: 1px solid rgba(255, 255, 255, .12); border-radius: 999px; background: var(--glass-strong); color: var(--text);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
