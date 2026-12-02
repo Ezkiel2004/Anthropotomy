@@ -146,9 +146,10 @@ document.addEventListener('keydown', event => {
 });
 
 // ── Part focus ──
+// A structure is mapped in the system whose model holds the part (its layer), which can differ from the part's own system.
 function structureFor(part) {
-    if (part.userData.structure) return part.userData.structure;
-    return AnatomyLayersCore.matchStructure(AnatomyData.getSystem(part.userData.system_id)?.structures, part);
+    const {structure, layerId, system_id: own} = part.userData;
+    return structure || [layerId, own].map(id => AnatomyLayersCore.matchStructure(AnatomyData.getSystem(id)?.structures, part)).find(Boolean) || null;
 }
 const systemNames = () => Object.fromEntries(AnatomyData.systems.map(system => [system.id, system.name]));
 function recordView(name) { if (name) { viewed.add(name); interactions++; } }

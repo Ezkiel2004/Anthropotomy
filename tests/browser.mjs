@@ -169,10 +169,12 @@ for(const page of ['dashboard','students','modules','assessments','games','monit
         assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth+1'),'Teacher explorer fits mobile');
         await call('Emulation.clearDeviceMetricsOverride');
         const shot=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync('.runtime/teacher-anatomy.png',Buffer.from(shot.data,'base64'));
+        // The fixture teacher is the superadmin when database/migrate.php promoted it (the first teacher, no superadmin yet).
+        const staffRole=await evaluate(`Auth.getUser().role`);
         await navigate('/teacher/anatomy.html?preview=student&system=hidden-anatomy');
         assert.equal(await evaluate(`document.querySelectorAll('#systemChips .system-chip').length`),1,'Student preview excludes hidden systems');
         assert.equal(await evaluate('AnatomyExplorer.contextSystem.id'),'test-system','Hidden requested system falls back to visible content');
-        assert.equal(await evaluate(`Auth.getUser().role`),'teacher','Preview preserves teacher session');
+        assert.ok(staffRole!=='student'&&await evaluate(`Auth.getUser().role`)===staffRole,'Preview preserves the staff session');
     }
     if(page==='students'){
         assert.ok((await evaluate(`document.getElementById('studentListTbody').innerText`)).includes('Test Student'),'Student table loaded');
@@ -298,13 +300,13 @@ const gameErrorsBefore=errors.length;
 }
 // Prepare the existing isolated fixture for student browser checks.
 const studentPassword='browser-test-'+Date.now();
-const glb=fs.readdirSync('system_model').find(name=>name.endsWith('.glb'));
 const browserQuiz=await evaluate(`(async()=>{
 const request=async(path,method='GET',body)=>{const r=await fetch('/api/'+path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});return r.json();};
 const roster=await request('students.php');const student=roster.data.students.find(s=>s.username==='fixture-student');
 await request('students.php?id='+student.user_id,'PUT',{is_active:true});
 await request('auth/reset-password.php','POST',{action:'teacher_reset',student_id:student.user_id,new_password:${JSON.stringify(studentPassword)}});
-const systems=await request('anatomy-content.php');const system=systems.data[0];system.model_url=${JSON.stringify('/system_model/'+glb)};
+// The committed layered skeleton, by name, so students can click its parts (system_model/ can also hold local-only models).
+const systems=await request('anatomy-content.php');const system=systems.data[0];system.model_url='/system_model/layers/skeletal.glb';
 await request('anatomy-content.php?id='+system.system_id,'PUT',system);
 const quiz=await request('assessments.php','POST',{title:'Browser Quiz',system_id:system.system_id,status:'active',time_limit_mins:5,max_attempts:2,passing_score:75});
 await request('questions.php','POST',{assessment_id:quiz.data.assessment_id,question_type:'identification',question_text:'Type the browser term',hotspot_data:{target_label:'BrowserTerm'},points:1});
@@ -736,7 +738,10 @@ for(const page of ['dashboard','lessons','quiz','progress','scores','notificatio
         assert.equal(await evaluate('AnatomyData.systems[0].description'),'Database description');
         assert.ok(await evaluate('AnatomyViewer.hasVisibleLayer()'),'Real GLB model loaded');
         assert.ok(await evaluate('document.documentElement.scrollHeight<=innerHeight+1'),'Explorer page does not scroll');
-        assert.ok(await evaluate(`(()=>{const r=document.getElementById('explorer').getBoundingClientRect(),t=document.getElementById('systemsToggle').getBoundingClientRect();return Math.abs(r.bottom-innerHeight)<=1&&document.getElementById('systemsToggle').contains(document.elementFromPoint(t.left+t.width/2,t.top+t.height/2));})()`),'Viewer fills the content area and the top bar covers none of its controls');
+        // test-system has no data.js entry, so it has no functions (a clicked bone shows its own).
+        assert.equal(await evaluate(`document.getElementById('sysFunctions').hidden`),true,'Empty functions section hides');
+        // The viewer ends at the inner edge of the stage frame (minimal-portal.css --mn-d, in rem; no frame on narrow screens).
+        assert.ok(await evaluate(`(()=>{const r=document.getElementById('explorer').getBoundingClientRect(),t=document.getElementById('systemsToggle').getBoundingClientRect(),frame=(parseFloat(getComputedStyle(document.body).getPropertyValue('--mn-d'))||0)*parseFloat(getComputedStyle(document.documentElement).fontSize);return Math.abs(r.bottom-(innerHeight-frame))<=1&&document.getElementById('systemsToggle').contains(document.elementFromPoint(t.left+t.width/2,t.top+t.height/2));})()`),'Viewer fills the content area and the top bar covers none of its controls');
         assert.equal(await evaluate(`document.querySelectorAll('.model-tools, #zoomIn, #exportModel, .page-content').length`),0,'No text buttons below the viewer');
         assert.equal(await evaluate(`document.querySelector('[data-action="zoom-in"]').disabled`),false,'Tools enabled with a model');
         const desktop={width:1280,height:800,deviceScaleFactor:1,mobile:false};
@@ -787,8 +792,6 @@ for(const page of ['dashboard','lessons','quiz','progress','scores','notificatio
         assert.equal(await evaluate(`document.getElementById('sysDescription').hidden`),false,'Description shows');
         assert.ok(await evaluate(`[...document.querySelectorAll('#sysSources a')].every(a=>a.target==='_blank'&&a.rel==='noopener noreferrer'&&/^https?:/.test(a.href))`),'Source links are safe');
         assert.ok(await evaluate(`(()=>{const b=document.querySelector('.part-trivia');return !b||b.hidden||b.querySelector('p').textContent.trim().length>0;})()`),'The trivia bubble is never shown empty');
-        // test-system has no data.js entry, so it has no functions.
-        assert.equal(await evaluate(`document.getElementById('sysFunctions').hidden`),true,'Empty functions section hides');
         const shot=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync('.runtime/student-anatomy.png',Buffer.from(shot.data,'base64'));
         await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
         await new Promise(resolve=>setTimeout(resolve,300));
