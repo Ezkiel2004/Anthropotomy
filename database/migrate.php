@@ -177,4 +177,12 @@ if (!$hasEmailKey) {
  if ($shared) echo "Not yet unique: these emails belong to more than one account, so change them and run this again: " . implode(', ', $shared) . "\n";
  else $pdo->exec("ALTER TABLE users ADD UNIQUE KEY uq_users_email (email)");
 }
+// Body systems in the order OpenStax Anatomy and Physiology 2e teaches them (the explorer's system toggles follow
+// sort_order). Once: the app_settings flag keeps a later reorder by a teacher.
+if ($pdo->query("SELECT setting_value FROM app_settings WHERE setting_key = 'systems_textbook_order'")->fetchColumn() !== '1') {
+ $order = $pdo->prepare('UPDATE body_systems SET sort_order = ? WHERE system_code = ?');
+ foreach (['skeletal', 'muscular', 'nervous', 'endocrine', 'circulatory', 'lymphatic', 'respiratory', 'digestive', 'urinary', 'reproductive', 'reproductive-female'] as $i => $code)
+  $order->execute([min($i, 9) + 1, $code]); // the male and female reproductive systems share the last place
+ $pdo->exec("INSERT INTO app_settings (setting_key, setting_value) VALUES ('systems_textbook_order', '1') ON DUPLICATE KEY UPDATE setting_value = '1'");
+}
 echo "Schema migration complete. Existing accounts and learning records preserved.\n";

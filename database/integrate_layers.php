@@ -9,13 +9,13 @@ const FEMALE_CREDIT = '3D model: "Female Reproductive System" by stanfordedtecht
 const HRA_CREDIT = '3D model: Human Reference Atlas reference organs (uterus, left and right ovary; Visible Human female) from NIH 3D (https://3d.nih.gov/entries/3DPX-020996, https://3d.nih.gov/entries/3DPX-020979, https://3d.nih.gov/entries/3DPX-020980), licensed CC BY 4.0. Fitted into the Z-Anatomy pelvis with the uterus shown anteverted, and recoloured.';
 // Default text written by integrate_skeleton.php for the old single-mesh skeleton; it no longer applies.
 const OLD_SKELETON_DESCRIPTION = 'Explore the supplied human skeleton model. Rotate, zoom, and reset the view to study its overall form. This asset is a single combined mesh; individual bones cannot be selected separately.';
-// code => [name, colour, sort order]; name, colour and order are used only when the system has to be created.
+// code => [name, colour, sort order]; name, colour and order are used only when the system has to be created. The order
+// is the one OpenStax Anatomy and Physiology 2e teaches them in (database/migrate.php sets it on older databases).
 $layers = [
-    'skeletal' => ['Skeletal System', '#1a6b4a', 1], 'muscular' => ['Muscular System', '#b91c1c', 2], 'circulatory' => ['Circulatory System', '#dc2626', 3],
-    'respiratory' => ['Respiratory System', '#0ea5e9', 4], 'digestive' => ['Digestive System', '#d97706', 5], 'urinary' => ['Urinary System', '#ca8a04', 6],
-    'nervous' => ['Nervous System', '#8b5cf6', 7],
-    'reproductive' => ['Male Reproductive System', '#db2777', 8], 'reproductive-female' => ['Female Reproductive System', '#be185d', 8],
-    'endocrine' => ['Endocrine System', '#7c3aed', 9], 'lymphatic' => ['Lymphatic System', '#16a34a', 10],
+    'skeletal' => ['Skeletal System', '#1a6b4a', 1], 'muscular' => ['Muscular System', '#b91c1c', 2], 'nervous' => ['Nervous System', '#8b5cf6', 3],
+    'endocrine' => ['Endocrine System', '#7c3aed', 4], 'circulatory' => ['Circulatory System', '#dc2626', 5], 'lymphatic' => ['Lymphatic System', '#16a34a', 6],
+    'respiratory' => ['Respiratory System', '#0ea5e9', 7], 'digestive' => ['Digestive System', '#d97706', 8], 'urinary' => ['Urinary System', '#ca8a04', 9],
+    'reproductive' => ['Male Reproductive System', '#db2777', 10], 'reproductive-female' => ['Female Reproductive System', '#be185d', 10],
 ];
 // code => [old default name, new name]: the reproductive layer is male-only now that there is a female layer.
 // A name a teacher has changed is left alone.
