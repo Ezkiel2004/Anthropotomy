@@ -1,6 +1,5 @@
 // Info panel overlay: open/close with a remembered preference, the header, and the body sections.
 // The body skeleton is built once; later renders only fill and show or hide its sections.
-import {icon} from './icons.js';
 import {panelDefault, splitLinks, safeUrl} from './format.js';
 
 const STORAGE_KEY = 'anatomy.panelOpen';
@@ -147,22 +146,22 @@ export function renderSelection(info) {
 }
 
 export function initPanel({panel, toggle, explorer, onChange}) {
-    els = {panel, toggle, explorer, onChange};
+    // The panel's own "Description" header shows or hides it like the toolbar's info button; hidden, the panel folds
+    // down to that header.
+    els = {panel, toggle, explorer, onChange, header: panel.querySelector('#infoToggle')};
     buildSkeleton(panel.querySelector('#infoBody'));
     panel.querySelector('#sysName').tabIndex = -1; // focus target when the selected card closes
-    const close = panel.querySelector('[data-action="info-close"]');
-    close.innerHTML = icon('x');
-    close.addEventListener('click', () => setOpen(false, {returnFocus: true}));
+    els.header.addEventListener('click', togglePanel);
     setOpen(panelDefault(readPreference(), matchMedia('(min-width: 768px)').matches), {persist: false});
 }
 
-export function setOpen(open, {persist = true, returnFocus = false} = {}) {
+export function setOpen(open, {persist = true} = {}) {
     const hadFocus = els.panel.contains(document.activeElement);
     els.panel.classList.toggle('is-open', open);
     els.explorer.classList.toggle('is-panel-open', open);
-    els.toggle.setAttribute('aria-expanded', String(open));
+    for (const button of [els.toggle, els.header]) button.setAttribute('aria-expanded', String(open));
     if (persist) writePreference(open);
-    if (!open && (returnFocus || hadFocus)) els.toggle.focus();
+    if (!open && hadFocus) els.header.focus(); // the rest of the panel is gone; its header stays
     els.onChange?.(open);
 }
 

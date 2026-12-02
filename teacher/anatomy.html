@@ -19,7 +19,7 @@
   <script src="../assets/vendor/three/GLTFLoader.js"></script>
   <script src="../assets/vendor/three/DRACOLoader.js"></script>
   <link rel="stylesheet" href="../assets/css/teacher-portal.css?v=20261016-stage4"/>
-  <link rel="stylesheet" href="../assets/css/explorer.css?v=20261129-body1"/>
+  <link rel="stylesheet" href="../assets/css/explorer.css?v=20261202-desc1"/>
   <link rel="stylesheet" href="../assets/css/stage-portal.css?v=20261112-title1"/>
   <link rel="stylesheet" href="../assets/css/minimal-portal.css?v=20261112-expl1"/>
 </head>
@@ -90,8 +90,10 @@
 
       <aside class="info-panel" id="infoPanel" aria-label="System information">
         <header class="info-panel__header">
-          <div><h2 id="sysName">3D Anatomy Explorer</h2><p id="sysSummary" hidden></p></div>
-          <button type="button" class="tool-btn tool-btn--sm" data-action="info-close" aria-label="Close info panel"></button>
+          <button type="button" class="info-panel__toggle" id="infoToggle" aria-expanded="true" aria-controls="infoTitle infoBody">
+            <span>Description</span><span class="info-panel__chevron" aria-hidden="true"></span>
+          </button>
+          <div class="info-panel__title" id="infoTitle"><h2 id="sysName">3D Anatomy Explorer</h2><p id="sysSummary" hidden></p></div>
         </header>
         <div class="info-panel__body" id="infoBody"></div>
       </aside>
@@ -105,7 +107,7 @@
 <script src="../assets/js/anatomy.js?v=20261129-body1"></script>
 <script src="../assets/js/anatomy-layers-core.js?v=20261201-body3"></script>
 <script src="../assets/js/model-viewer.js?v=20261202-section1"></script>
-<script type="module" src="../assets/js/explorer/main.js?v=20261202-section1"></script>
+<script type="module" src="../assets/js/explorer/main.js?v=20261202-desc1"></script>
 <script src="../assets/js/site-config.js"></script>
 </body>
 </html>
