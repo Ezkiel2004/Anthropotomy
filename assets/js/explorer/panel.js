@@ -1,5 +1,6 @@
 // Info panel overlay: open/close with a remembered preference, the header, and the body sections.
 // The body skeleton is built once; later renders only fill and show or hide its sections.
+import {icon} from './icons.js';
 import {panelDefault, splitLinks, safeUrl} from './format.js';
 
 const STORAGE_KEY = 'anatomy.panelOpen';
@@ -146,22 +147,25 @@ export function renderSelection(info) {
 }
 
 export function initPanel({panel, toggle, explorer, onChange}) {
-    // The panel's own "Description" header shows or hides it like the toolbar's info button; hidden, the panel folds
-    // down to that header.
-    els = {panel, toggle, explorer, onChange, header: panel.querySelector('#infoToggle')};
+    // The panel's own "Description" header hides it, like the toolbar's info button: it shrinks into the "Description"
+    // corner button (#infoPill), which brings it back.
+    els = {panel, toggle, explorer, onChange, header: panel.querySelector('#infoToggle'), pill: explorer.querySelector('#infoPill')};
     buildSkeleton(panel.querySelector('#infoBody'));
     panel.querySelector('#sysName').tabIndex = -1; // focus target when the selected card closes
-    els.header.addEventListener('click', togglePanel);
+    els.pill.querySelector('.info-pill__icon').innerHTML = icon('info');
+    for (const button of [els.header, els.pill]) button.addEventListener('click', togglePanel);
     setOpen(panelDefault(readPreference(), matchMedia('(min-width: 768px)').matches), {persist: false});
 }
 
 export function setOpen(open, {persist = true} = {}) {
-    const hadFocus = els.panel.contains(document.activeElement);
+    const hadFocus = els.panel.contains(document.activeElement), pillFocus = document.activeElement === els.pill;
     els.panel.classList.toggle('is-open', open);
     els.explorer.classList.toggle('is-panel-open', open);
-    for (const button of [els.toggle, els.header]) button.setAttribute('aria-expanded', String(open));
+    for (const button of [els.toggle, els.header, els.pill]) button.setAttribute('aria-expanded', String(open));
     if (persist) writePreference(open);
-    if (!open && hadFocus) els.header.focus(); // the rest of the panel is gone; its header stays
+    // Keyboard focus follows the panel into its corner button and back out to its header.
+    if (!open && hadFocus) els.pill.focus();
+    if (open && pillFocus) els.header.focus();
     els.onChange?.(open);
 }
 

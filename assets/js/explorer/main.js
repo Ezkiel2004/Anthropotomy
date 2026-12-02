@@ -4,7 +4,7 @@
 // (viewer.js) to the info panel (panel.js). Relies on the classic-script globals AnatomyData,
 // AnatomyLayersCore, AnatomyViewer, API_BASE and Auth that the page loads before this module.
 import * as viewer from './viewer.js?v=20261129-body1';
-import {initPanel, setOpen, isOpen, togglePanel, renderHeader, renderPanel, renderAbout, renderSelection, renderClusters} from './panel.js?v=20261202-desc1';
+import {initPanel, setOpen, isOpen, togglePanel, renderHeader, renderPanel, renderAbout, renderSelection, renderClusters} from './panel.js?v=20261202-pop1';
 import {icon} from './icons.js';
 import {mergeSystem} from './data.js';
 import {factsFor, aboutPart} from './part-facts.js?v=20261201-about4';
@@ -189,7 +189,7 @@ triviaBubble.querySelector('button').addEventListener('click', hideTrivia);
 function freeArea(box) {
     const area = {right: box.clientWidth, bottom: box.clientHeight};
     const panel = $('infoPanel');
-    if (!panel || (!isOpen() && !narrow.matches)) return area; // hidden on a phone, its header still bars the bottom
+    if (!isOpen() || !panel) return area;
     const p = panel.getBoundingClientRect(), b = box.getBoundingClientRect();
     if (p.left - b.left > b.width / 2) area.right = p.left - b.left;
     else if (p.top - b.top > b.height / 3) area.bottom = p.top - b.top;
