@@ -16,7 +16,7 @@
 - three.js r128 (vendored: `GLTFLoader` and `DRACOLoader`);
 - PHP 8 / MySQL;
 - the Node test runner and headless Chrome over CDP;
-- Blender 5.2 headless (`D:/blender.exe`), with the MPFB2 add-on only after the user's OK.
+- Blender 5.2 headless (`D:/blender.exe`); patients built from the Sketchfab "Female cartoon character" (CC BY, Raj_Kumar_Jadhav).
 
 **Spec:** `docs/superpowers/specs/2026-12-03-barangay-doc-design.md`
 
@@ -535,7 +535,7 @@
 - [ ] **Step 4:** Run every suite. Expected: PASS.
 - [ ] **Step 5: Commit** `Barangay Doc: gallery card, teacher Cases tab, Cases closed badge metric (date)`, then push.
 
-### Task 9: Gate B — model blockouts, and the MPFB2 install
+### Task 9: Gate B — model blockouts and the two patients
 
 - [ ] **Step 1: Render blockout images** from `build_clinic.py` and `build_case.py`, with the real proportions but no detail.
   - **The clinic:** its layout and colours.
@@ -543,7 +543,7 @@
   - **Every camera shot.**
   - **The tool shapes.**
   - **The knee:** the Z-Anatomy parts fitted inside the leg.
-- [ ] **Step 2:** Send the images with `SendUserFile`. In the same message, ask to install MPFB2, giving the source (the official MakeHuman site or its GitHub releases), the file name, its size, and its CC0 asset licence as published. **Stop and wait** for the approval of the images and an answer about the install.
+- [ ] **Step 2:** Send the images with `SendUserFile`, including front, side and face renders of Migo and Bea side by side. **Stop and wait** for the user to approve them or ask for changes.
 - [ ] **Step 3:** Write the user's changes into the spec. Commit the approved blockouts, then push.
 
 ### Task 10: Final models, stills and Gate C
@@ -565,10 +565,9 @@
 
 - [ ] **Step 1: The clinic.** Low-poly, as approved at Gate B, with baked lighting. The posters use our own text.
 - [ ] **Step 2: Migo.**
-  - Made with MPFB2: the low-poly proxy, a jersey and shorts, and a long-sitting pose with the right leg straight.
+  - Made from the Sketchfab base: a male body shape, short hair, a jersey and shorts, and a long-sitting pose with the right leg straight.
   - The `swelling` shape key on the right knee.
   - 25,000 triangles or fewer.
-  - *(Without MPFB2: the CC0 pack the user approved.)*
 - [ ] **Step 3: The knee.**
   - Taken from `system_model/layers/skeletal.glb`:
     - `za_femur_r`, `za_tibia_r`, `za_fibula_r`, `za_patella_r`;

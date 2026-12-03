@@ -30,6 +30,7 @@ The other cases ship in later slices (section 9), each with its own plan.
 - A game in the style of Doctor Hero that teaches while students play, with every asset original.
 - Barangay Doc over System Rescue. System Rescue's live meters become a step type inside the asthma and temperature cases.
 - **Real-time 3D**, with the models built in Blender on the user's PC (`D:/blender.exe`, version 5.2).
+- **Patients based on the Sketchfab "Female cartoon character"** (CC BY), changed into a male and a female patient who are clearly different people (section 5).
 - To write this spec with the recommended options for the rest (their standing instruction).
 
 **Recommended defaults** (the user reviews these with the spec):
@@ -418,11 +419,12 @@ D:/blender.exe -b --factory-startup <source.blend> --python tools/blender/barang
 Every name a case's data mentions must exist in its GLB. The asset test fails otherwise.
 
 **Sources for the models:**
-- **Patients:** made with the MPFB2 add-on (MakeHuman for Blender), with varied natural skin tones and Filipino features. Clothes and hair use its own assets.
-  - MakeHuman states that the characters it exports are CC0. The builder confirms that licence before use.
-  - Installing MPFB2 means a download, so it needs the user's OK first.
-  - MPFB2's low-poly proxy mesh is used for phones.
-  - If the user doesn't want MPFB2, the fallback is a CC0 character pack. The builder proposes one with its licence for the user's OK. It is never a ripped or paid model.
+- **Patients** (the user's choice, 2026-12-03): built from "Female cartoon character" by Raj_Kumar_Jadhav on Sketchfab (CC Attribution; 43k triangles).
+  - It is changed in Blender into separate people, with different faces, hair, body shapes, skin tones and clothes. The first two are Migo (male, 16) and Bea (female, 14).
+  - It is reduced to the patient budget of 25,000 triangles or fewer.
+  - The credit goes in the README and on the How to Play screen.
+  - Downloading it needs a Sketchfab sign-in, which only the user can do.
+  - This replaces the MPFB2 plan.
 - **Inner anatomy:** cut from `Z-Anatomy.blend` (the knee bones, ligaments and menisci). Each part is scaled and moved into the patient's leg, using the same warp approach as `tools/blender/female_warp.py` where a part must bend.
   - Z-Anatomy is CC BY-SA 4.0. The game's GLBs that contain its parts carry the same licence and credit, which goes in the README and on the How to Play screen.
 - **Clinic and tools:** modelled in Blender from scratch, low-poly, with simple materials and baked lighting.
@@ -518,7 +520,7 @@ Every name a case's data mentions must exist in its GLB. The asset test fails ot
      - the build scripts with `--placeholder`, and the contract test.
    - **Part B (models):**
      - the clinic;
-     - Migo (MPFB2, after the user's OK to install it);
+     - Migo, from the Sketchfab base (after the user downloads it);
      - the knee from Z-Anatomy;
      - the ACL tools;
      - the stills;
