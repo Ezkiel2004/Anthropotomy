@@ -3,7 +3,8 @@
  * Anthropotomy – Arcade Game Rounds API
  * POST /api/games/plays.php   students only
  *
- * Body: {game_key, difficulty, score, duration_sec, stats: {hits, misses, friendly_hits, best_combo}, round_id?}
+ * Body: {game_key, difficulty, score, duration_sec, stats: {hits, misses, friendly_hits, best_combo}, round_id?, case_key?}
+ * case_key is required for a game with cases (one of them) and refused for any other game.
  * round_id (16-64 lowercase hex, made once per round) makes a resend safe: the same round is answered, not saved twice.
  * Saves the finished round, works out its points on the server (score x 1, 1.5 or 2 for easy, medium or hard)
  * and awards any badge the student now meets. Returns {score, points, new_badges: [{title, icon}]}.
@@ -38,6 +39,13 @@ foreach (['hits', 'misses', 'friendly_hits', 'best_combo'] as $field) {
 if ($stats['best_combo'] > $stats['hits']) jsonError('The best combo cannot be longer than the hits.', 422);
 $taps = $stats['hits'] + $stats['misses'] + $stats['friendly_hits'];
 if ($taps > 65535) jsonError('Those stats are not possible.', 422); // game_plays.total is a SMALLINT
+// A game with cases (Barangay Doc) names the case it played; other games must not.
+$caseKey = $body['case_key'] ?? null;
+if (isset($game['cases'])) {
+    if (!is_string($caseKey) || !in_array($caseKey, $game['cases'], true)) jsonError('Unknown case.', 422);
+} elseif ($caseKey !== null) {
+    jsonError('This game has no cases.', 422);
+}
 $roundId = $body['round_id'] ?? null;
 if ($roundId !== null && (!is_string($roundId) || !preg_match('/^[a-f0-9]{16,64}$/D', $roundId))) jsonError('That round id is not valid.', 422);
 
@@ -62,6 +70,7 @@ try {
         'score'        => $score,
         'duration_sec' => $duration,
         'round_uid'    => $roundId,
+        'case_key'     => $caseKey,
     ]);
 } catch (PDOException $error) {
     // Two copies of one round racing: the other copy won, so answer with its save.

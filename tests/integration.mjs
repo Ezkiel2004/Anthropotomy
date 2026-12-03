@@ -184,7 +184,7 @@ const firstStudyDay=badgeRepeat.data.achievements.find(a=>a.name==='First study 
 check(firstStudyDay.icon==='medal'&&Boolean(firstStudyDay.earned_at),'Dashboard badges carry icon and earned_at');
 const builtIns=(await teacher('achievements.php')).data;
 const builtIn=key=>builtIns.find(r=>r.badge_key===key);
-check(builtIns.filter(r=>r.badge_key).length===14,'Fourteen built-in badges seeded');
+check(builtIns.filter(r=>r.badge_key).length===15,'Fifteen built-in badges seeded');
 check([['combo-20','On a Roll','best_game_streak',20,'target'],['combo-40','Unstoppable','best_game_streak',40,'target'],['all-rounder','All-Rounder','games_variety',3,'flag']].every(([key,title,metric,threshold,icon])=>{const rule=builtIn(key);return rule&&rule.title===title&&rule.metric===metric&&Number(rule.threshold)===threshold&&rule.icon===icon&&Number(rule.is_active)===1;}),'The arcade badges are seeded and active');
 check(['perfect-1','explorer-3','explorer-6','streak-10','streak-25'].every(key=>builtIn(key)&&Number(builtIn(key).is_active)===0),'The quiz-only badges are switched off');
 check(['first-game','games-10','games-50','points-500','points-2000','points-10000'].every(key=>builtIn(key)&&Number(builtIn(key).is_active)===1),'The badges that still make sense stay on');
@@ -192,7 +192,7 @@ check(['first-game','games-10','games-50','points-500','points-2000','points-100
 check((await teacher('achievements.php?id='+builtIn('streak-10').achievement_id,'PUT',{is_active:true})).success,'Teacher turns an old badge back on');
 execFileSync(phpBinary,['database/migrate.php'],{stdio:'pipe'});
 const afterMigrate=(await teacher('achievements.php')).data;
-check(Number(afterMigrate.find(r=>r.badge_key==='streak-10').is_active)===1&&afterMigrate.filter(r=>r.badge_key).length===14,'Migrating again keeps a re-enabled badge on and seeds nothing twice');
+check(Number(afterMigrate.find(r=>r.badge_key==='streak-10').is_active)===1&&afterMigrate.filter(r=>r.badge_key).length===15,'Migrating again keeps a re-enabled badge on and seeds nothing twice');
 check((await teacher('achievements.php?id='+builtIn('streak-10').achievement_id,'PUT',{is_active:false})).success,'Switch it off again for the rest of the run');
 check((await student('achievements.php')).status===403,'Students cannot manage badge rules');
 const goalRule=(await teacher('achievements.php')).data.find(r=>r.title==='First study day');
@@ -465,6 +465,40 @@ check((await teacher('students.php?id='+legacyPlayer.id,'PUT',{is_active:false})
     for(const bad of [{duration_sec:114},{duration_sec:136},{score:100001}])check((await student('games/plays.php','POST',round(bad))).status===422,'Neuron Link rejects '+JSON.stringify(bad));
     const board=await student('games/leaderboard.php?game=neuron-link');
     check(board.success&&board.data.game==='neuron-link'&&board.data.best.all_time===100000,'Neuron Link has its own board and best');
+}
+{
+    // Barangay Doc (spec 2026-12-03, section 7): case keys on plays, the case total board, cases.php, First Patient.
+    const doc=(over={})=>({game_key:'barangay-doc',case_key:'acl',difficulty:'easy',score:80,duration_sec:40,stats:{hits:6,misses:2,friendly_hits:0,best_combo:4},...over});
+    const first=await student('games/plays.php','POST',doc());
+    check(first.status===201&&first.data.points===80,'A Barangay Doc case saves');
+    check(first.data.new_badges.some(b=>b.title==='First Patient'),'The first closed case earns First Patient');
+    check((await student('games/badges.php')).data.find(b=>b.metric==='cases_closed').value===1,'cases_closed counts the closed case');
+    for(const [label,bad] of [['no case_key',doc({case_key:undefined})],['an unknown case',doc({case_key:'nope'})],['score 101',doc({score:101})],['4 s',doc({duration_sec:4})],['1801 s',doc({duration_sec:1801})]])check((await student('games/plays.php','POST',bad)).status===422,'Barangay Doc rejects '+label);
+    check((await student('games/plays.php','POST',{game_key:'germ-smash',difficulty:'easy',score:100,duration_sec:60,stats:{hits:1,misses:0,friendly_hits:0,best_combo:1},case_key:'acl'})).status===422,'Other games refuse a case_key');
+    check((await student('games/plays.php','POST',doc({score:90}))).success,'A better ACL round saves');
+    const board=await student('games/leaderboard.php?game=barangay-doc');
+    check(board.success&&board.data.me.score===90&&board.data.best.all_time===90&&board.data.best.week===90,'The case total counts each case once, at its best');
+    const tiePassword='doc-tie-'+Date.now(),other=client();
+    const tie=await teacher('students.php','POST',{username:'fixture-doc-tie',full_name:'Doc Tie',school_id:'100000000077',section:'Rizal',school_year:'Test Year',password:tiePassword});
+    check(tie.success&&(await other('auth/login.php','POST',{username:'fixture-doc-tie',password:tiePassword})).success,'A second student for the tie');
+    check((await other('games/plays.php','POST',doc({score:90}))).success,'The second student reaches 90 later');
+    const top=(await student('games/leaderboard.php?game=barangay-doc')).data.top.map(r=>r.user_id);
+    check(top.indexOf(uid)>-1&&top.indexOf(uid)<top.indexOf(tie.data.user_id),'A tie goes to whoever reached the total first');
+    check((await teacher('students.php?id='+tie.data.user_id,'PUT',{is_active:false})).success,'The tie student leaves the boards');
+    const mineCases=await student('games/cases.php?game=barangay-doc');
+    check(mineCases.success&&JSON.stringify(mineCases.data.open)==='["acl"]'&&JSON.stringify(mineCases.data.cases)==='[{"case_key":"acl","best_score":90,"plays":2}]','A student sees their own cases');
+    const sectionCases=await teacher('games/cases.php?game=barangay-doc&section=Rizal');
+    check(sectionCases.success&&sectionCases.data.students.find(s=>s.user_id===uid).cases.acl===90,'A teacher sees each student\'s best per case');
+    const previewCases=await teacher('games/cases.php?game=barangay-doc');
+    check(previewCases.success&&JSON.stringify(previewCases.data.open)==='["acl"]'&&!('students' in previewCases.data),'A teacher without a section gets only the open cases');
+    check((await student('games/cases.php?game=germ-smash')).status===422,'A game without cases is refused');
+    check((await student('games/cases.php','POST',{game:'barangay-doc',case_key:'acl',open:false})).status===403,'Students cannot close cases');
+    const closed=await teacher('games/cases.php','POST',{game:'barangay-doc',case_key:'acl',open:false});
+    check(closed.success&&JSON.stringify(closed.data.open)==='[]','A teacher closes a case');
+    check((await student('games/plays.php','POST',doc({score:70}))).status===201,'A round of a case closed mid-play still saves');
+    const reopened=await teacher('games/cases.php','POST',{game:'barangay-doc',case_key:'acl',open:true});
+    check(reopened.success&&JSON.stringify(reopened.data.open)==='["acl"]','A teacher reopens a case');
+    for(const bad of [{game:'barangay-doc',case_key:'nope',open:true},{game:'barangay-doc',case_key:'acl',open:'yes'},{game:'germ-smash',case_key:'acl',open:true}])check((await teacher('games/cases.php','POST',bad)).status===422,'Bad case change rejected: '+JSON.stringify(bad));
 }
 check((await teacher('students.php?id='+uid,'PUT',{is_active:false})).success,'Deactivate student');
 check((await student('scores.php')).status===401,'Existing session denied immediately after deactivation');

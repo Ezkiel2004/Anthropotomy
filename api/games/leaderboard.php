@@ -19,6 +19,9 @@
  * highest score ever (0 before their first round) and this week's highest (null when they have not played
  * this week). Both are for students only.
  *
+ * A game whose GAMES entry has board => 'case_total' (Barangay Doc) ranks the sum of each student's best score in
+ * each case this week instead, and best holds the same sums; ties go to whoever set their latest counted best first.
+ *
  * Teachers get me = null (and best = null). Only active students are ranked; scores of 0 are not.
  */
 
@@ -48,7 +51,30 @@ $weekStart = $db->fetchOne(
     "SELECT DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), '%Y-%m-%d 00:00:00') AS week_start"
 )['week_start'];
 
-if ($game !== null) {
+if ($game !== null && (GAMES[$game]['board'] ?? '') === 'case_total') {
+    // Each student's best score in each case this week, summed; reached = when their latest counted best was first set.
+    $rows = $db->fetchAll(
+        "SELECT u.user_id, u.full_name, SUM(c.best) AS score
+         FROM (
+             SELECT b.student_id, b.best, MIN(g.played_at) AS reached
+             FROM (
+                 SELECT student_id, case_key, MAX(score) AS best
+                 FROM game_plays
+                 WHERE game_key = ? AND played_at >= ?
+                 GROUP BY student_id, case_key
+             ) b
+             JOIN game_plays g ON g.student_id = b.student_id AND g.game_key = ? AND g.case_key = b.case_key AND g.played_at >= ? AND g.score = b.best
+             GROUP BY b.student_id, b.case_key, b.best
+         ) c
+         JOIN users u ON u.user_id = c.student_id AND u.is_active = 1
+         JOIN student_profiles sp ON sp.user_id = c.student_id
+         WHERE sp.section = ?
+         GROUP BY u.user_id, u.full_name
+         HAVING SUM(c.best) > 0
+         ORDER BY SUM(c.best) DESC, MAX(c.reached) ASC, u.user_id ASC",
+        [$game, $weekStart, $game, $weekStart, $section]
+    );
+} elseif ($game !== null) {
     // Each student's best score this week, and when they first reached it. A section holds one class, so one query is enough.
     $rows = $db->fetchAll(
         "SELECT u.user_id, u.full_name, b.best AS score
@@ -66,7 +92,9 @@ if ($game !== null) {
          ORDER BY b.best DESC, MIN(g.played_at) ASC, u.user_id ASC",
         [$game, $weekStart, $game, $weekStart, $section]
     );
+}
 
+if ($game !== null) {
     $top = [];
     foreach (array_slice($rows, 0, 10) as $index => $row) {
         $top[] = [
@@ -90,12 +118,18 @@ if ($game !== null) {
             ];
             break;
         }
-        $mine = $db->fetchOne(
-            'SELECT MAX(score) AS all_time, MAX(CASE WHEN played_at >= ? THEN score END) AS week
-             FROM game_plays
-             WHERE student_id = ? AND game_key = ?',
-            [$weekStart, $user['user_id'], $game]
-        );
+        // For a case_total game, the bests per case are summed (all time, and this week).
+        $mine = (GAMES[$game]['board'] ?? '') === 'case_total'
+            ? $db->fetchOne(
+                'SELECT SUM(all_time) AS all_time, SUM(week) AS week
+                 FROM (SELECT MAX(score) AS all_time, MAX(CASE WHEN played_at >= ? THEN score END) AS week
+                       FROM game_plays WHERE student_id = ? AND game_key = ? GROUP BY case_key) t',
+                [$weekStart, $user['user_id'], $game])
+            : $db->fetchOne(
+                'SELECT MAX(score) AS all_time, MAX(CASE WHEN played_at >= ? THEN score END) AS week
+                 FROM game_plays
+                 WHERE student_id = ? AND game_key = ?',
+                [$weekStart, $user['user_id'], $game]);
         $best = [
             'all_time' => (int) ($mine['all_time'] ?? 0),
             'week'     => isset($mine['week']) ? (int) $mine['week'] : null,

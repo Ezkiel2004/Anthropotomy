@@ -20,7 +20,7 @@ const SECTIONS = ['Rizal', 'Bonifacio', 'Mabini', 'Luna'];
 // Metrics a badge (achievement rule) can be measured on: study and quiz progress, then the arcade games.
 const BADGE_METRICS = [
     'study_days_total', 'total_time_hours', 'avg_quiz_score', 'quizzes_taken', 'quizzes_passed', 'systems_explored',
-    'games_played', 'best_game_streak', 'total_points', 'games_variety',
+    'games_played', 'best_game_streak', 'total_points', 'games_variety', 'cases_closed',
 ];
 
 // The arcade games. A round is rejected unless its score and length fit its game's limits.
@@ -29,7 +29,10 @@ const GAMES = [
     // Endless: a run lasts until the 3rd hit; 250000 is above a perfect 15-minute Hard run.
     'cell-runner' => ['title' => 'Cell Runner', 'max_score' => 250000, 'min_sec' => 5, 'max_sec' => 900],
     // A 2-minute round; 100000 is above a bot tapping par moves 10 times a second.
-    'neuron-link' => ['title' => 'Neuron Link', 'max_score' => 100000, 'min_sec' => 115, 'max_sec' => 135]
+    'neuron-link' => ['title' => 'Neuron Link', 'max_score' => 100000, 'min_sec' => 115, 'max_sec' => 135],
+    // Coins per case (40-100 when finished, 0 when a live step fails). cases: the built case keys; a play must name one.
+    // board case_total: the weekly board ranks the sum of each student's best per case.
+    'barangay-doc' => ['title' => 'Barangay Doc', 'max_score' => 100, 'min_sec' => 5, 'max_sec' => 1800, 'cases' => ['acl'], 'board' => 'case_total']
 ];
 
 set_exception_handler(function (Throwable $error): void {
@@ -609,7 +612,8 @@ function gameMetrics(int $userId): array {
         "SELECT COUNT(*) AS games_played,
                 COALESCE(MAX(CASE WHEN $current THEN best_streak END), 0) AS best_game_streak,
                 COALESCE(SUM(points), 0) AS total_points,
-                COUNT(DISTINCT CASE WHEN $current THEN game_key END) AS games_variety
+                COUNT(DISTINCT CASE WHEN $current THEN game_key END) AS games_variety,
+                COUNT(DISTINCT CASE WHEN game_key = 'barangay-doc' AND score >= 40 THEN case_key END) AS cases_closed
          FROM game_plays
          WHERE student_id = ?",
         [...$keys, ...$keys, $userId]
@@ -619,6 +623,7 @@ function gameMetrics(int $userId): array {
         'best_game_streak' => (int) ($row['best_game_streak'] ?? 0),
         'total_points'     => (int) ($row['total_points'] ?? 0),
         'games_variety'    => (int) ($row['games_variety'] ?? 0),
+        'cases_closed'     => (int) ($row['cases_closed'] ?? 0),
     ];
 }
 

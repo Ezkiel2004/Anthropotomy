@@ -60,6 +60,11 @@ addColumnIfMissing($pdo, 'game_plays', 'round_uid', 'VARCHAR(64) NULL');
 $hasRoundKey = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'game_plays' AND index_name = 'uq_round_uid'");
 $hasRoundKey->execute();
 if (!$hasRoundKey->fetchColumn()) $pdo->exec('ALTER TABLE game_plays ADD UNIQUE KEY uq_round_uid (student_id, round_uid)');
+// Barangay Doc: which case a play was (spec 2026-12-03, section 7).
+addColumnIfMissing($pdo, 'game_plays', 'case_key', 'VARCHAR(40) NULL');
+$hasCaseKey = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'game_plays' AND index_name = 'idx_game_plays_case'");
+$hasCaseKey->execute();
+if (!$hasCaseKey->fetchColumn()) $pdo->exec('ALTER TABLE game_plays ADD KEY idx_game_plays_case (student_id, game_key, case_key)');
 $pdo->exec("CREATE TABLE IF NOT EXISTS game_card_stats (
  user_id INT UNSIGNED NOT NULL, card_key VARCHAR(200) NOT NULL, term VARCHAR(100) NOT NULL,
  seen INT UNSIGNED NOT NULL DEFAULT 0, correct INT UNSIGNED NOT NULL DEFAULT 0,
@@ -106,6 +111,7 @@ foreach ([
  ['combo-20', 'On a Roll', 'best_game_streak', 20, 'target'],
  ['combo-40', 'Unstoppable', 'best_game_streak', 40, 'target'],
  ['all-rounder', 'All-Rounder', 'games_variety', 3, 'flag'],
+ ['first-case', 'First Patient', 'cases_closed', 1, 'first-aid-kit'],
 ] as $badge) $seed->execute($badge);
 // The arcade games replaced the quiz games, so the quiz-only badges are switched off, once. Nothing is deleted and earned
 // badges stay in student_badges; the app_settings flag keeps a teacher who turns one back on from being overruled.
