@@ -200,11 +200,11 @@ for(const page of ['dashboard','students','modules','assessments','games','monit
         await call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
         assert.ok(await evaluate(`document.activeElement.id==='tab-badges'&&document.getElementById('tab-badges').getAttribute('aria-selected')==='true'&&!document.getElementById('panel-badges').hidden`),'Arrow keys move between tabs');
         await evaluate(`document.getElementById('tab-leaderboard').click()`);
-        assert.deepEqual(await evaluate(`[...document.querySelectorAll('a.tg-try')].map(a=>[a.textContent.trim(),a.getAttribute('href')])`),[['Try Germ Smash','../student/play.html?game=germ-smash'],['Try Cell Runner','../student/play.html?game=cell-runner'],['Try Neuron Link','../student/play.html?game=neuron-link']],'A Try link for each game opens it on the play page');
+        assert.deepEqual(await evaluate(`[...document.querySelectorAll('a.tg-try')].map(a=>[a.textContent.trim(),a.getAttribute('href')])`),[['Try Germ Smash','../student/play.html?game=germ-smash'],['Try Cell Runner','../student/play.html?game=cell-runner'],['Try Neuron Link','../student/play.html?game=neuron-link'],['Try Barangay Doc','../student/play.html?game=barangay-doc']],'A Try link for each game opens it on the play page');
         // The leaderboard: a section and a game filter. All games is the points board; one game ranks weekly best scores.
         const sections=['Rizal','Bonifacio','Mabini','Luna'];
         assert.deepEqual(await evaluate(`[...document.getElementById('boardSection').options].map(o=>o.value)`),sections,'The section picker lists the 4 sections');
-        assert.deepEqual(await evaluate(`[...document.getElementById('boardGame').options].map(o=>[o.value,o.textContent])`),[['all','All games'],['germ-smash','Germ Smash'],['cell-runner','Cell Runner'],['neuron-link','Neuron Link']],'The game filter offers All games and each game');
+        assert.deepEqual(await evaluate(`[...document.getElementById('boardGame').options].map(o=>[o.value,o.textContent])`),[['all','All games'],['germ-smash','Germ Smash'],['cell-runner','Cell Runner'],['neuron-link','Neuron Link'],['barangay-doc','Barangay Doc']],'The game filter offers All games and each game');
         assert.equal(await evaluate(`document.getElementById('boardSection').value+'/'+document.getElementById('boardGame').value`),'Rizal/all','The board starts on the first section and All games');
         const board=(await api('games/leaderboard.php?section=Rizal')).top;
         assert.ok(board.length>0,'The fixture has points in Rizal this week');
@@ -677,12 +677,114 @@ const stopIntercepting=async()=>{intercept=null;await call('Fetch.disable');};
     assert.ok(await waitFor(`document.getElementById('saveStatus').textContent.trim().startsWith('Saved')`),'The round saves');
     await evaluate(`document.getElementById('overExit').click()`);
 }
+// Barangay Doc (slice 1, Task 6): the case list, the 3D intro, the scan step with the lens, pausing mid-hold, a resize
+// mid-scan, the keyboard, region announcements, a patient that fails to load, a lost WebGL context, and no WebGL at all.
+{
+    const on=name=>waitFor(`window.__gameDebug?.screen===${JSON.stringify(name)}`);
+    const press=(key,code,keyCode)=>call('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode:keyCode}).then(()=>call('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode:keyCode}));
+    const hover=(x,y)=>call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+    const found=()=>evaluate(`!!document.getElementById('docNext')`);
+    const startCase=async()=>{
+        await evaluate(`document.querySelector('#s-menu [data-action="new"]').click()`);
+        assert.ok(await on('cases'),'New game opens Pick a case');
+        assert.ok(await waitFor(`document.querySelectorAll('#caseList .case-pick').length===1`),'The case list shows one case');
+        await evaluate(`document.querySelector('#caseList .case-pick').click()`);
+        assert.ok(await on('new'),'Picking a case opens Pick a level');
+        await evaluate(`document.querySelector('[data-level="easy"]').click();document.getElementById('startRound').click()`);
+        assert.ok(await on('playing'),'The case starts with no countdown');
+    };
+    const begin=async()=>{
+        assert.ok(await waitFor(`!!document.getElementById('docStart')`,20000),'The intro shows once the patient has loaded');
+        await evaluate(`document.getElementById('docStart').click()`);
+        assert.ok(await waitFor(`window.__doc.step==='scan'&&window.__doc.idle`),'The scan step starts');
+    };
+    const restart=async()=>{
+        await evaluate(`document.getElementById('pauseBtn').click()`);
+        assert.ok(await on('paused'),'Pause opens');
+        await evaluate(`document.getElementById('restartBtn').click()`);
+        assert.ok(await waitFor(`window.__gameDebug.caseKey==='acl'&&!!document.getElementById('docStart')`,20000),'Restart replays the same case');
+        await evaluate(`document.getElementById('docStart').click()`);
+        assert.ok(await waitFor(`window.__doc.step==='scan'&&window.__doc.idle`),'The scan step starts again');
+    };
+    await evaluate(`localStorage.removeItem('anthropotomy_game_settings')`);
+    await navigate('/student/play.html?game=barangay-doc&seed=1');
+    assert.ok(await on('tap'),'Barangay Doc loads');
+    assert.ok(await evaluate(`typeof THREE==='object'&&typeof THREE.GLTFLoader==='function'`),'Barangay Doc loads three.js for itself');
+    await evaluate(`document.getElementById('tapStart').click()`);
+    assert.ok(await on('menu'),'Barangay Doc opens its menu');
+    await startCase();
+    assert.ok(await waitFor(`!!document.getElementById('docStart')`,20000),'The intro shows once the patient has loaded');
+    assert.ok(await evaluate(`(()=>{const t=document.getElementById('gameUi').innerText;return t.includes('Migo, 16')&&t.includes("Landed wrong after a rebound. Knee swollen, can't walk.");})()`),'The intro names the patient and the complaint');
+    await evaluate(`document.getElementById('docStart').click()`);
+    assert.ok(await waitFor(`window.__doc.step==='scan'&&window.__doc.idle`),'The scan step starts');
+    assert.equal(await evaluate(`document.querySelector('#gameUi .doc-step').textContent`),'Step 1 of 3: scan','The tray names the step');
+    const before=await evaluate('window.__doc.lens');
+    await press('ArrowLeft','ArrowLeft',37);
+    const after=await evaluate('window.__doc.lens');
+    const box=await evaluate(`(()=>{const c=document.querySelector('#gameStage canvas');return Math.min(c.clientWidth,c.clientHeight);})()`);
+    assert.ok(Math.abs(before.x-after.x-0.04*box)<1,'ArrowLeft moves the lens 4% of the stage');
+    // Review Focus 2: the hold stops while paused, and carries on after Resume.
+    const t=await evaluate('window.__doc.target()');
+    await hover(t.x,t.y);
+    await pause(250);
+    await evaluate(`document.getElementById('pauseBtn').click()`);
+    assert.ok(await on('paused'),'Pause mid-hold');
+    await pause(1500);
+    assert.ok(!(await found()),'Review Focus 2: the hold does not finish while paused');
+    await evaluate(`document.getElementById('resumeBtn').click()`);
+    assert.ok(await waitFor(`!!document.getElementById('docNext')`,3000),'Review Focus 2: after Resume the hold carries on and finds the ACL');
+    assert.equal(await evaluate(`document.querySelector('#gameUi .sr-only').textContent`),'Lens over the knee','The lens over the knee is announced');
+    assert.ok(await evaluate(`(()=>{const l=document.querySelector('.doc-label');return !l.hidden&&l.textContent.startsWith('Torn ACL');})()`),'The label names the torn ACL');
+    assert.ok((await evaluate(`document.getElementById('docFeedback').textContent`)).startsWith('Found it: the ACL is torn.'),'The found text shows');
+    // Review Focus 1: a resize mid-scan uses the target's new position.
+    await restart();
+    await call('Emulation.setDeviceMetricsOverride',{width:375,height:812,deviceScaleFactor:1,mobile:true});
+    await pause(500);
+    const moved=await evaluate('window.__doc.target()');
+    await evaluate(`window.__doc.scanAt(${moved.x},${moved.y})`);
+    await press('Enter','Enter',13);
+    assert.ok(await waitFor(`!!document.getElementById('docNext')`,1500),'Review Focus 1: after a resize the lens finds the target where it now is; Enter scans');
+    assert.ok(await evaluate(`(()=>{const l=window.__doc.lens,c=document.querySelector('#gameStage canvas');return l.x>=0&&l.y>=0&&l.x<=c.clientWidth&&l.y<=c.clientHeight&&document.documentElement.scrollWidth<=375;})()`),'The lens stays inside the stage and nothing scrolls sideways');
+    await call('Emulation.clearDeviceMetricsOverride');
+    await pause(400);
+    // A lost WebGL context offers Retry, which puts the case back at the same step.
+    await restart();
+    await evaluate('window.__doc.loseContext()');
+    assert.ok(await waitFor(`document.getElementById('gameUi').innerText.includes('The 3D view stopped.')&&!!document.getElementById('docRetry')`),'A lost 3D view says so and offers Retry');
+    await evaluate(`document.getElementById('docRetry').click()`);
+    assert.ok(await waitFor(`window.__doc.phase==='step'&&window.__doc.step==='scan'`,20000),'Retry rebuilds the stage at the same step');
+    // Review Focus 4: a patient that fails to load offers Retry, and the clock waits.
+    await call('Network.setCacheDisabled',{cacheDisabled:true});
+    await navigate('/student/play.html?game=barangay-doc&seed=1');
+    assert.ok(await on('tap'),'Barangay Doc loads again');
+    await evaluate(`document.getElementById('tapStart').click()`);
+    intercept='fail';
+    await call('Fetch.enable',{patterns:[{urlPattern:'*/models/acl.glb*'}]});
+    await startCase();
+    assert.ok(await waitFor(`document.getElementById('gameUi').innerText.includes("Couldn't load the patient.")`,20000),'Review Focus 4: a patient that fails to load says so');
+    await pause(1200);
+    await stopIntercepting();
+    await evaluate(`document.getElementById('docRetry').click()`);
+    await begin();
+    await call('Network.setCacheDisabled',{cacheDisabled:false});
+    // No WebGL: the case list says the game needs 3D graphics.
+    const {identifier}=await call('Page.addScriptToEvaluateOnNewDocument',{source:`const real=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...rest){return /webgl/.test(type)?null:real.call(this,type,...rest);};`});
+    await navigate('/student/play.html?game=barangay-doc&seed=1');
+    assert.ok(await on('tap'),'Barangay Doc loads without WebGL');
+    await evaluate(`document.getElementById('tapStart').click()`);
+    await evaluate(`document.querySelector('#s-menu [data-action="new"]').click()`);
+    assert.ok(await waitFor(`document.getElementById('caseNotice').textContent==='This game needs 3D graphics, which are turned off in this browser or device.'&&!document.querySelector('#caseList .case-pick')`),'Without WebGL the case list says the game needs 3D graphics');
+    await call('Page.removeScriptToEvaluateOnNewDocument',{identifier});
+    await navigate('/student/play.html?game=germ-smash&seed=1');
+    assert.ok(await evaluate(`typeof THREE==='undefined'`),'Germ Smash still loads no three.js');
+    await navigate('/student/games.html');
+}
 // The Games page: one card per finished game (only Germ Smash) with the student's best, this week's points and the badges.
 {
     assert.ok(await waitFor(`location.pathname==='/student/games.html'&&document.readyState==='complete'`),'Exit to Games opens the student Games page');
     const data=await gameBoard();
     assert.ok(await waitFor(`document.querySelector('#gameGallery .game-card-best')?.dataset.loaded==='true'`),'The gallery loads the best score');
-    assert.deepEqual(await evaluate(`[...document.querySelectorAll('#gameGallery .game-card')].map(c=>[c.dataset.game,c.querySelector('.game-card-title').textContent,c.querySelector('.game-card-desc').textContent,c.querySelector('a.game-play').getAttribute('href')])`),[['germ-smash','Germ Smash','Smash the germs, spare the good bacteria.','play.html?game=germ-smash'],['cell-runner','Cell Runner','Race through the bloodstream and deliver oxygen.','play.html?game=cell-runner'],['neuron-link','Neuron Link','Connect the brain to the muscle and fire the signal.','play.html?game=neuron-link']],'The gallery shows a card for each finished game, whose Play button opens its play page');
+    assert.deepEqual(await evaluate(`[...document.querySelectorAll('#gameGallery .game-card')].map(c=>[c.dataset.game,c.querySelector('.game-card-title').textContent,c.querySelector('.game-card-desc').textContent,c.querySelector('a.game-play').getAttribute('href')])`),[['germ-smash','Germ Smash','Smash the germs, spare the good bacteria.','play.html?game=germ-smash'],['cell-runner','Cell Runner','Race through the bloodstream and deliver oxygen.','play.html?game=cell-runner'],['neuron-link','Neuron Link','Connect the brain to the muscle and fire the signal.','play.html?game=neuron-link'],['barangay-doc','Barangay Doc','Scan, treat and learn how body systems work together.','play.html?game=barangay-doc']],'The gallery shows a card for each finished game, whose Play button opens its play page');
     assert.equal(data.best.all_time,Math.max(startBest,...roundScores),'The saved best is the best round');
     assert.equal(await evaluate(`document.querySelector('#gameGallery .game-card-best-value').textContent`),fmt(data.best.all_time),'The card shows the best score just saved');
     assert.ok(await evaluate(`!/match pairs|sort it|beat the clock|unscramble|3d hunt/i.test(document.body.innerText+' '+[...document.querySelectorAll('*')].flatMap(e=>[...e.attributes].map(a=>a.value)).join(' '))`),'No element mentions Match Pairs, Sort It, Beat the Clock, Unscramble or 3D Hunt');

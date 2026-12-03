@@ -20,6 +20,12 @@ export const GAMES = {
         tagline: 'Connect the brain to the muscle and fire the signal.',
         card: '../assets/games/neuron-link/card.webp',
         load: () => import('./neuron-link.js')
+    },
+    'barangay-doc': {
+        title: 'Barangay Doc',
+        tagline: 'Scan, treat and learn how body systems work together.',
+        card: '../assets/games/barangay-doc/card.webp',
+        load: () => import('./barangay-doc.js')
     }
 };
 
@@ -882,7 +888,8 @@ export function boot() {
         } else if (mode === 'round' && !round.paused) {
             if (round.phase === 'countdown') stepCountdown(dt);
             if (round.phase === 'playing' && dt > 0) {
-                round.playSeconds += dt;   // the same capped clock the round runs on; pauses and the countdown never count
+                // The same capped clock the round runs on; pauses, the countdown and a game holding the clock never count.
+                if (!(instance.holdClock && instance.holdClock())) round.playSeconds += dt;
                 instance.update(dt);
             }
             paint();

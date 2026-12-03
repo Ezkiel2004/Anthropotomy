@@ -184,3 +184,40 @@ test('validateCase reports broken data', () => {
     const problems = validateCase(broken);
     assert.ok(problems.length >= 3, problems.join('; '));
 });
+
+// The game module's contract with the shell (Task 6 of the slice 1 plan).
+import fs from 'node:fs';
+import game from '../../assets/js/games/barangay-doc.js';
+import {GAMES} from '../../assets/js/games/shell.js';
+
+test('Barangay Doc follows the shell contract', () => {
+    assert.equal(game.key, 'barangay-doc');
+    assert.equal(game.title, 'Barangay Doc');
+    assert.equal(game.tagline, 'Scan, treat and learn how body systems work together.');
+    assert.equal(game.stars, STARS);
+    assert.equal(game.countdown, false);
+    assert.equal(game.needsWebGL, true);
+    assert.equal(game.roundSeconds, null);
+    assert.deepEqual([game.scoreLabel, game.overText, game.boardLabel], ['Coins', 'Case closed', 'Case total this week']);
+    assert.deepEqual(game.cases, [{key: 'acl', title: 'Game-day ACL', patient: 'Migo, 16', initials: 'M', portrait: null}]);
+    for (const hook of ['create', 'drawBackdrop', 'preload', 'menuSummary', 'caseListHeader', 'caseFile']) assert.equal(typeof game[hook], 'function', hook);
+});
+
+test('How to Play has 4 steps with sprite icons, and credits the models', () => {
+    const sprite = fs.readFileSync('assets/icons/interface.svg', 'utf8');
+    assert.equal(game.howToPlay.length, 4);
+    for (const step of game.howToPlay) assert.ok(sprite.includes(`id="${step.icon}"`), step.icon);
+    assert.ok(game.howToPlay.some(s => s.text.includes('Raj_Kumar_Jadhav') && s.text.includes('Z-Anatomy')));
+});
+
+test('Barangay Doc is in the shell game list and its files exist', () => {
+    assert.equal(GAMES['barangay-doc'].title, 'Barangay Doc');
+    assert.equal(GAMES['barangay-doc'].card, '../assets/games/barangay-doc/card.webp');
+    const dir = 'assets/games/barangay-doc/';
+    for (const file of [...Object.values(game.assets.images), 'card.webp', 'models/clinic.glb', 'models/acl.glb']) assert.ok(fs.existsSync(dir + file), file);
+    assert.deepEqual(Object.keys(game.assets.sounds).sort(), ['apply', 'closed', 'found', 'scan', 'wrong']);
+    for (const file of Object.values(game.assets.sounds)) {
+        assert.ok(fs.existsSync(dir + file), file);
+        assert.ok(fs.existsSync(dir + file.replace('.ogg', '.m4a')), file + ' has an .m4a copy');
+    }
+});
