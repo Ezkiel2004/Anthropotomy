@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Games — Cases tab mockup</title>
+<!-- Gate A mockup of the teacher Games page with the new Cases tab (spec section 8). It uses the real
+     teacher stylesheets; the student names and stars are sample data. -->
+<link rel="stylesheet" href="../../../../../assets/css/global.css"/>
+<link rel="stylesheet" href="../../../../../assets/css/sidebar.css"/>
+<link rel="stylesheet" href="../../../../../assets/css/teacher.css"/>
+<link rel="stylesheet" href="../../../../../assets/css/teacher-dashboard.css"/>
+<link rel="stylesheet" href="../../../../../assets/css/teacher-portal.css"/>
+<link rel="stylesheet" href="../../../../../assets/css/stage-portal.css"/>
+<link rel="stylesheet" href="../../../../../assets/css/games.css"/>
+<link rel="stylesheet" href="../../../../../assets/css/minimal-portal.css"/>
+<style>
+  .main-content{margin-left:0!important}
+  .stars-cell{display:flex;gap:4px;color:var(--st-yellow,#f7c948)}
+  .stars-cell svg{width:20px;height:20px;fill:currentColor}
+  .stars-cell svg.off{color:#3a3a3a}
+  .col-head{display:flex;align-items:center;gap:.75rem}
+  .sw{position:relative;display:inline-flex;align-items:center;gap:.5rem;color:var(--st-soft,#cfcfcf);font-size:.8125rem;font-weight:700}
+  .sw i{position:relative;width:40px;height:24px;border-radius:999px;background:#2ccf9a}
+  .sw i::after{content:"";position:absolute;top:3px;left:19px;width:18px;height:18px;border-radius:50%;background:#fff}
+  .muted-cell{color:var(--st-muted,#8c8c8c)}
+</style>
+</head>
+<body class="teacher-dashboard stage-portal teacher-games">
+<main class="main-content">
+  <div class="page-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Games</h1>
+        <p>Follow this week's leaderboard in each section, for all games or one game, and manage the badges students earn. Games never change quiz grades.</p>
+      </div>
+    </div>
+    <div class="tg-tabs" role="tablist" aria-label="Games">
+      <button type="button" class="tab-btn" role="tab" aria-selected="false">Leaderboard</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false">Badges</button>
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true">Cases</button>
+    </div>
+    <section class="tg-panel">
+      <div class="tg-panel-head">
+        <div class="tg-panel-copy">
+          <h2 class="section-title">Barangay Doc cases</h2>
+          <p class="tg-note">Each student's best stars in each case. Open a case when its topic comes up in class; a closed case shows "Not open yet" to students.</p>
+        </div>
+        <div class="tg-filters"><div class="tg-field"><label for="sec">Section</label><select id="sec"><option>Rizal</option></select></div></div>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table tg-table">
+          <thead><tr><th scope="col">Student</th><th scope="col"><span class="col-head">Game-day ACL <span class="sw" role="switch" aria-checked="true"><i></i>Open</span></span></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+  const medal = on => `<svg class="ui-icon${on ? '' : ' off'}" viewBox="0 0 256 256" aria-hidden="true"><use href="../../../../../assets/icons/interface.svg#medal"/></svg>`;
+  const sample = [['Andrea Reyes', 3], ['Bea Villanueva', 2], ['Carlo Santos', 2], ['Diego Ramos', null], ['Ella Mendoza', 1]];
+  document.getElementById('rows').innerHTML = sample.map(([name, stars]) => `<tr><th scope="row">${name}</th>` +
+    (stars === null ? '<td class="muted-cell">–</td>' : `<td><span class="stars-cell" role="img" aria-label="${stars} of 3 stars">${[0, 1, 2].map(i => medal(i < stars)).join('')}</span></td>`) + '</tr>').join('');
+</script>
+</body>
+</html>

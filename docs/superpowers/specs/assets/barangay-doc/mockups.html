@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Barangay Doc mockups</title>
+<!-- Gate A mockups for docs/superpowers/specs/2026-12-03-barangay-doc-design.md. Serve the repository
+     root (for example `php -S 127.0.0.1:8099`) and open mockups.html#<screen>. The 3D pictures are the
+     Blender blockout renders in 3d/ (tools/blender/barangay_doc/preview_blockout.py). -->
+<link rel="stylesheet" href="../../../../../assets/css/play.css"/>
+<style>
+  html,body{overflow:hidden}
+  .screen-m{display:none;position:fixed;inset:0;background:#121212}
+  .screen-m.on{display:block}
+  .stage{position:absolute;left:0;top:0;right:0;height:58%;overflow:hidden;background:#0c2a44}
+  .desk .stage{height:100%;right:360px}
+  .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .stage .dim{position:absolute;inset:0;background:rgba(18,18,18,.55)}
+  .tray{position:absolute;left:0;right:0;bottom:0;top:58%;padding:18px 18px 22px;background:#121212;border-top:1px solid #262626;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+  .desk .tray{top:0;left:auto;width:360px;border-top:0;border-left:1px solid #262626;padding:96px 24px 24px}
+  .step{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .prompt{font-size:17px;font-weight:700;line-height:1.35}
+  .feedback{color:var(--soft);font-size:14px;line-height:1.55}
+  .feedback.ok{color:#bff3df}
+  .feedback.bad{color:#ffc9cb}
+  .hudbar{position:absolute;top:14px;left:14px;right:14px;display:flex;align-items:flex-start;gap:8px;z-index:3}
+  .desk .hudbar{right:374px}
+  .hudbar .spacer{flex:1}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tbtn{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border:0;border-radius:14px;background:var(--raised);color:#fff;font:700 14px "Plus Jakarta Sans",sans-serif;text-align:left}
+  .tbtn .ui-icon{width:18px;height:18px;flex-shrink:0}
+  .tbtn[aria-pressed="true"]{background:rgba(63,184,245,.16);box-shadow:inset 0 0 0 2px var(--sky)}
+  .tbtn.done{background:rgba(44,207,154,.14);color:#bff3df;box-shadow:inset 0 0 0 1px rgba(44,207,154,.5)}
+  .tbtn.use{background:var(--sky);color:#06121c;justify-content:center}
+  .btn{min-height:52px}
+  .row-actions{display:flex;gap:8px;margin-top:auto}
+  .row-actions .btn{justify-content:center}
+  .lens{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .ring{position:absolute;border-radius:50%;pointer-events:none}
+  .label{position:absolute;z-index:2;padding:6px 10px;border-radius:10px;background:rgba(18,18,18,.86);font-weight:700;font-size:13px;line-height:1.25;white-space:nowrap}
+  .label small{display:block;color:var(--soft);font-weight:600;font-size:11px}
+  .leader{position:absolute;height:1px;background:rgba(255,255,255,.7);transform-origin:0 0}
+  .patient{display:flex;align-items:center;gap:12px}
+  .avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--yellow);color:#121212;font:400 22px Bungee,sans-serif}
+  .patient b{display:block;font-size:17px}
+  .patient div span{color:var(--soft);font-size:14px}
+  .chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .chip{padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .chip.c1{background:rgba(242,84,91,.18);color:#ffc9cb}
+  .chip.c2{background:rgba(247,201,72,.18);color:#ffe7a6}
+  .chip.c3{background:rgba(44,207,154,.16);color:#bff3df}
+  .arrow{color:var(--muted);font-size:12px}
+  .sheet{position:absolute;left:12px;right:12px;bottom:12px;top:22%;padding:20px;border-radius:24px;background:var(--panel);box-shadow:0 24px 60px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column;gap:12px}
+  .sheet h2{font:400 26px/1.05 Bungee,sans-serif}
+  .sheet .kicker{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  table.file{width:100%;border-collapse:collapse;font-size:13px;line-height:1.35}
+  table.file th{color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:0 6px 6px 0}
+  table.file td{padding:7px 6px 7px 0;border-top:1px solid #262626;vertical-align:top;color:var(--soft)}
+  table.file td:first-child{color:#fff;font-weight:700;width:22%}
+  .closing{color:var(--soft);font-size:14px;line-height:1.5}
+  .rankcard{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--raised)}
+  .rankcard b{font:400 18px Bungee,sans-serif}
+  .bar{height:6px;border-radius:3px;background:#333;overflow:hidden;margin-top:6px}
+  .bar span{display:block;height:100%;background:var(--yellow)}
+  .kit{display:flex;gap:6px;flex-wrap:wrap}
+  .kit span{padding:4px 9px;border-radius:999px;background:#262626;color:var(--soft);font-size:12px;font-weight:700}
+  .caserow{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:var(--raised)}
+  .caserow .num{font:400 13px Bungee,sans-serif;color:var(--muted)}
+  .caserow .avatar{width:44px;height:44px;font-size:18px}
+  .caserow .copy{flex:1;min-width:0}
+  .caserow .copy b{display:block;font-size:15px}
+  .caserow .copy span{color:var(--soft);font-size:13px}
+  .caserow.closed{opacity:.55}
+  .caserow .tag{padding:4px 8px;border-radius:999px;background:#262626;color:var(--soft);font-size:12px;font-weight:700;white-space:nowrap}
+  .stars .ui-icon{width:18px;height:18px}
+  .result{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .result div{padding:12px 14px;border-radius:16px;background:var(--raised)}
+  .result b{display:block;font:400 30px Bungee,sans-serif}
+  .menu-bg{position:absolute;inset:0}
+  .menu-bg img{width:100%;height:100%;object-fit:cover;filter:saturate(.9)}
+  .menu-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,18,18,.35),rgba(18,18,18,.85))}
+  .note-tag{position:absolute;right:10px;bottom:10px;z-index:4;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.6);color:#bbb;font-size:10px;font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- 1. Pick a case -->
+<section class="screen-m" id="case-list">
+  <div class="menu-bg"><img src="3d/intro.png" alt=""/></div>
+  <div class="sheet" style="top:10%">
+    <div class="head" style="display:flex;align-items:center;gap:10px"><button class="back" type="button" aria-label="Back"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#arrow-left"/></svg></button><h2 style="font:400 24px Bungee,sans-serif">Pick a case</h2></div>
+    <div class="rankcard"><div><span class="sub">Your rank</span><b>Student nurse</b><div class="bar"><span style="width:0%"></span></div><span class="sub">0 of 100 coins to Nurse</span></div></div>
+    <div><span class="sub">Your kit</span><div class="kit" style="margin-top:6px"><span>Finish a case to add its tool</span></div></div>
+    <div class="caserow"><span class="num">3</span><span class="avatar">M</span><div class="copy"><b>Game-day ACL</b><span>Migo, 16 · Landed wrong after a rebound</span></div><span class="stars"><svg class="ui-icon"><use href="../../../../../assets/icons/interface.svg#medal"/></svg><svg class="ui-icon"><use href="../../../../../assets/icons/interface.svg#medal"/></svg><svg class="ui-icon"><use href="../../../../../assets/icons/interface.svg#medal"/></svg></span></div>
+    <div class="caserow closed"><span class="num">4</span><span class="avatar" style="background:#3a3a3a;color:#ddd">B</span><div class="copy"><b>PE asthma attack</b><span>Bea, 14 · Wheezing during laps</span></div><span class="tag">Not open yet</span></div>
+    <p class="sub" style="margin-top:auto">Example: case 4 arrives in a later update. Cases not built yet aren't listed; this row shows how a case the teacher has closed looks.</p>
+  </div>
+</section>
+
+<!-- 2. Case intro -->
+<section class="screen-m" id="intro">
+  <div class="stage"><img src="3d/intro.png" alt=""/></div>
+  <div class="hudbar"><div class="hud-score"><span class="hud-label">Coins</span><b>100</b></div><span class="spacer"></span><button class="icon-btn" aria-label="Pause"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#pause"/></svg></button><button class="icon-btn" aria-label="Mute"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#speaker-high"/></svg></button></div>
+  <div class="tray">
+    <span class="step">Case 3 · Easy</span>
+    <div class="patient"><span class="avatar">M</span><div><b>Migo, 16</b><span>Landed wrong after a rebound. Knee swollen, can't walk.</span></div></div>
+    <p class="feedback">Find what's hurt inside the knee, chart it, then give first aid.</p>
+    <div class="row-actions"><button class="btn primary"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#play"/></svg>Start</button></div>
+  </div>
+</section>
+
+<!-- 3. Scan (found) -->
+<section class="screen-m" id="scan">
+  <div class="stage" id="scanStage"><img src="3d/scan-skin.png" alt=""/><img class="lens" src="3d/scan-xray.png" alt="" style="clip-path:circle(64px at 50% 50%)"/>
+    <div class="ring" style="left:calc(50% - 66px);top:calc(50% - 66px);width:132px;height:132px;border:3px solid var(--yellow)"></div>
+    <div class="leader" style="left:calc(50% + 8px);top:calc(50% - 6px);width:110px;transform:rotate(-38deg)"></div>
+    <div class="label" style="left:calc(50% + 70px);top:calc(50% - 112px)">Torn ACL<small>Ties femur to tibia</small></div>
+  </div>
+  <div class="hudbar"><div class="hud-score"><span class="hud-label">Coins</span><b>100</b></div><span class="spacer"></span><button class="icon-btn"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#pause"/></svg></button></div>
+  <div class="tray">
+    <span class="step">Step 1 of 3: scan</span>
+    <p class="prompt">Drag the scanner over the leg to find the injury</p>
+    <p class="feedback ok">Found it: the ACL is torn. It's a tough band inside the knee that ties the thigh bone (femur) to the shin bone (tibia) and stops the knee from sliding.</p>
+    <div class="row-actions"><button class="btn primary">Next: chart the case<svg class="ui-icon" viewBox="0 0 256 256" style="margin-left:auto"><use href="../../../../../assets/icons/interface.svg#arrow-right"/></svg></button></div>
+  </div>
+</section>
+
+<!-- 4. Chart -->
+<section class="screen-m" id="chart">
+  <div class="stage"><img src="3d/scan-xray.png" alt=""/></div>
+  <div class="hudbar"><div class="hud-score"><span class="hud-label">Coins</span><b>90</b></div><span class="spacer"></span><button class="icon-btn"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#pause"/></svg></button></div>
+  <div class="tray">
+    <span class="step">Step 2 of 3: chart the case</span>
+    <p class="prompt">Which body systems are hurt? Pick all that apply.</p>
+    <div class="grid2">
+      <button class="tbtn" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#check"/></svg>Skeletal</button>
+      <button class="tbtn" aria-pressed="false">Muscular</button>
+      <button class="tbtn" aria-pressed="false">Respiratory</button>
+      <button class="tbtn" aria-pressed="false">Nervous</button>
+      <button class="tbtn" aria-pressed="false">Digestive</button>
+      <button class="tbtn use"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#check-circle"/></svg>Check</button>
+    </div>
+    <p class="feedback bad">Look again: the thigh muscles have to work harder to steady a knee without its ACL.</p>
+  </div>
+</section>
+
+<!-- 5. Treat -->
+<section class="screen-m" id="treat">
+  <div class="stage"><img src="3d/treat.png" alt=""/></div>
+  <div class="hudbar"><div class="hud-score"><span class="hud-label">Coins</span><b>80</b></div><span class="spacer"></span><button class="icon-btn"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#pause"/></svg></button></div>
+  <div class="tray">
+    <span class="step">Step 3 of 3: first aid</span>
+    <p class="prompt">Pick a tool, then tap the knee. Use every safe tool.</p>
+    <div class="grid2">
+      <button class="tbtn done"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#check"/></svg>Ice pack</button>
+      <button class="tbtn done"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#check"/></svg>Compression wrap</button>
+      <button class="tbtn done"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#check"/></svg>Pillow (raise leg)</button>
+      <button class="tbtn" aria-pressed="true">Crutches</button>
+      <button class="tbtn">Heat pad</button>
+      <button class="tbtn">Keep playing</button>
+    </div>
+    <button class="tbtn use">Use on knee</button>
+    <p class="feedback">Raised leg: fluid drains back toward the heart, so the swelling goes down.</p>
+  </div>
+</section>
+
+<!-- 6. Case file -->
+<section class="screen-m" id="case-file">
+  <div class="stage" style="height:100%"><img src="3d/case-file.png" alt=""/><div class="dim"></div></div>
+  <div class="sheet" style="top:9%">
+    <span class="kicker">Case file 3</span>
+    <h2>Game-day ACL</h2>
+    <table class="file">
+      <tr><th>Part</th><th>Structure</th><th>Function</th></tr>
+      <tr><td>Femur</td><td>The long, strong thigh bone</td><td>Carries the body's weight down to the knee</td></tr>
+      <tr><td>Tibia</td><td>The shin bone</td><td>Carries the weight from the knee to the foot</td></tr>
+      <tr><td>ACL</td><td>A tough band of tissue inside the knee</td><td>Ties the femur to the tibia and stops the knee from sliding</td></tr>
+      <tr><td>Thigh muscles</td><td>The quadriceps at the front and the hamstrings at the back</td><td>Move the knee and hold it steady</td></tr>
+    </table>
+    <div class="chips"><span class="chip c1">ACL tears</span><span class="arrow">→</span><span class="chip c1">Knee slides</span><span class="arrow">→</span><span class="chip c2">Thigh muscles can't steady it</span><span class="arrow">→</span><span class="chip c3">Walking fails</span></div>
+    <p class="closing">Migo is sent to the doctor. Many torn ACLs need surgery and months of physical therapy to make the knee muscles strong again.</p>
+    <button class="btn primary" style="margin-top:auto;justify-content:center">Finish case</button>
+  </div>
+</section>
+
+<!-- 7. Case closed (the shell's game over screen) -->
+<section class="screen-m" id="closed">
+  <div class="stage" style="height:100%"><img src="3d/treat.png" alt=""/><div class="dim"></div></div>
+  <div class="sheet" style="top:auto;height:auto">
+    <h2>Case closed</h2>
+    <div class="result"><div><span class="sub">Coins</span><b>80</b></div><div><span class="sub">Rank</span><b style="font-size:17px;padding-top:9px">Student nurse</b></div></div>
+    <div class="stars big"><svg class="ui-icon on" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#medal"/></svg><svg class="ui-icon on" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#medal"/></svg><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#medal"/></svg></div>
+    <p class="feedback">Saved. 80 points added to this week.</p>
+    <p class="feedback ok">New badge: First Patient</p>
+    <button class="btn primary"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#arrow-counter-clockwise"/></svg>Play again</button>
+    <button class="btn"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#list"/></svg>Main menu</button>
+  </div>
+</section>
+
+<!-- 8. Scan on a desktop, searching -->
+<section class="screen-m desk" id="scan-desktop">
+  <div class="stage"><img src="3d/scan-skin.png" alt=""/><img class="lens" src="3d/scan-xray.png" alt="" style="clip-path:circle(108px at calc(50% + 150px) calc(50% - 40px))"/>
+    <div class="ring" style="left:calc(50% + 39px);top:calc(50% - 151px);width:222px;height:222px;border:3px solid #9fc8a0"></div>
+  </div>
+  <div class="hudbar"><div class="hud-score"><span class="hud-label">Coins</span><b>100</b></div><span class="spacer"></span><button class="icon-btn"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#pause"/></svg></button><button class="icon-btn"><svg class="ui-icon" viewBox="0 0 256 256"><use href="../../../../../assets/icons/interface.svg#speaker-high"/></svg></button></div>
+  <div class="tray">
+    <div class="patient"><span class="avatar">M</span><div><b>Migo, 16</b><span>Landed wrong after a rebound.</span></div></div>
+    <span class="step" style="margin-top:12px">Step 1 of 3: scan</span>
+    <p class="prompt">Drag the scanner over the leg to find the injury</p>
+    <p class="feedback">The scanner shows bones and ligaments under the skin. On Easy, the ring turns from blue to amber as you get closer.</p>
+    <p class="sub">Keyboard: arrow keys move the scanner, Enter scans.</p>
+  </div>
+</section>
+
+<script>
+  function show() {
+    const id = (location.hash || '#case-list').slice(1);
+    document.querySelectorAll('.screen-m').forEach(s => s.classList.toggle('on', s.id === id));
+  }
+  addEventListener('hashchange', show);
+  show();
+</script>
+</body>
+</html>
