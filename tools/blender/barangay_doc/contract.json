@@ -1,0 +1,24 @@
+{
+  "_about": "Barangay Doc GLB contract (spec 2026-12-03-barangay-doc-design.md, section 5). build_case.py and tests/doc-assets.mjs both check the exported files against it.",
+  "budgets": {
+    "clinic": {"bytes": 1572864, "triangles": 40000},
+    "case": {"bytes": 3145728, "triangles": 60000, "patient": 25000, "inner": 20000}
+  },
+  "clinic": {"nodes": {"clinic": {}}},
+  "cases": {
+    "acl": {
+      "morphs": {"patient": ["swelling"]},
+      "nodes": {
+        "patient": {},
+        "inner_femur": {"scan": "bone"}, "inner_tibia": {"scan": "bone"}, "inner_fibula": {"scan": "bone"}, "inner_patella": {"scan": "bone"},
+        "inner_pcl": {"scan": "ok"}, "inner_mcl": {"scan": "ok"}, "inner_lcl": {"scan": "ok"}, "inner_menisci": {"scan": "ok"},
+        "inner_acl_a": {"scan": "hurt"}, "inner_acl_b": {"scan": "hurt"},
+        "target_acl": {"radius": 0.035},
+        "region_thigh": {"label": "thigh"}, "region_knee": {"label": "knee"}, "region_shin": {"label": "shin"}, "region_foot": {"label": "foot"}, "region_torso": {"label": "body"},
+        "tool_ice": {}, "anchor_ice": {}, "tool_wrap": {}, "anchor_wrap": {}, "tool_pillow": {}, "anchor_pillow": {},
+        "tool_crutches": {}, "anchor_crutches": {}, "tool_heat": {}, "anchor_heat": {}, "tool_ball": {}, "anchor_ball": {},
+        "cam_intro": {}, "cam_scan": {}, "cam_treat": {}, "cam_file": {}
+      }
+    }
+  }
+}
