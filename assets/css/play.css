@@ -217,3 +217,27 @@ input[type=range]:focus-visible{outline:3px solid var(--sky);outline-offset:4px;
 /* Reduce motion: the device setting, or the game's own Reduce motion switch. */
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{animation:none!important;transition:none!important}
+
+/* Games with cases and a 3D stage (Barangay Doc): the stage and the game's own tray. Wide screens put the tray in a
+   360px column on the right; portrait phones stack the stage (top 58%) over the tray. */
+.game-stage{position:fixed;inset:0 360px 0 0;z-index:0;background:#0f1c26}
+.game-stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.game-ui{position:fixed;top:0;right:0;bottom:0;width:360px;z-index:2;display:flex;flex-direction:column;gap:12px;padding:76px 24px max(24px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:#121212;border-left:1px solid var(--line)}
+@media (max-width:600px){
+  .game-stage{inset:0 0 42% 0}
+  .game-ui{top:58%;left:0;width:auto;padding:18px 18px max(22px,env(safe-area-inset-bottom));border-left:0;border-top:1px solid var(--line)}
+}
+.case-header:empty{display:none}
+.case-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.case-row{display:grid;gap:6px}
+.case-pick{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:0;border-radius:18px;background:var(--raised);color:#fff;font:inherit;text-align:left;cursor:pointer}
+.case-pick:hover:not(:disabled){background:var(--raised-2)}
+.case-pick:disabled{cursor:default;opacity:.55}
+.case-face{display:grid;flex-shrink:0;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--yellow);color:#121212;font:400 18px Bungee,sans-serif}
+.case-copy{display:grid;flex:1;min-width:0}
+.case-copy b{font-size:15px}
+.case-copy span{color:var(--soft);font-size:13px}
+.case-tag{padding:4px 8px;border-radius:999px;background:#262626;color:var(--soft);font-size:12px;font-weight:700;white-space:nowrap}
+.case-file-btn{justify-self:start;width:auto}
+.case-notice{margin:2px 0}
+.menu-summary{font-weight:700}

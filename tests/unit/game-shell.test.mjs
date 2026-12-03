@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {GAMES, DEFAULT_SETTINGS, loadSettings, saveSettings, makeRng, starsFor, formatTime, saveOutcome, bestScore, boardView, boot, gameEntry, soundUrl, wakeAudio, newRoundId, swipeDirection, gameSettingValue} from '../../assets/js/games/shell.js';
+import {GAMES, DEFAULT_SETTINGS, loadSettings, saveSettings, makeRng, starsFor, formatTime, saveOutcome, bestScore, boardView, boot, gameEntry, soundUrl, wakeAudio, newRoundId, swipeDirection, gameSettingValue, caseRows, caseListNotice, saveBody} from '../../assets/js/games/shell.js';
 import {STARS} from '../../assets/js/games/germ-smash.js';
 
 const KEY = 'anthropotomy_game_settings';
@@ -227,4 +227,36 @@ test('game settings are stored per game and fall back to the declared default', 
     let written = null;
     assert.equal(saveSettings({setItem: (k, v) => { written = JSON.parse(v); }}, {...DEFAULT_SETTINGS, games: {'cell-runner': {controls: 'buttons'}}}), true);
     assert.deepEqual(written.games, {'cell-runner': {controls: 'buttons'}});
+});
+
+// Barangay Doc shell additions (spec 2026-12-03-barangay-doc-design.md, section 2).
+const CASES = [{key: 'acl', title: 'Game-day ACL', patient: 'Migo, 16', portrait: null}, {key: 'asthma', title: 'PE asthma attack', patient: 'Bea, 14', portrait: null}];
+const DOC_STARS = [40, 70, 90];
+
+test('caseRows: stars from the best score, closed cases marked, preview may still play them', () => {
+    const progress = {open: ['acl'], cases: [{case_key: 'acl', best_score: 80, plays: 2}]};
+    const rows = caseRows(CASES, progress, {preview: false, stars: DOC_STARS});
+    assert.deepEqual(rows.map(r => [r.key, r.stars, r.state, r.playable]), [['acl', 2, 'open', true], ['asthma', 0, 'closed', false]]);
+    assert.equal(rows[0].title, 'Game-day ACL');
+    const preview = caseRows(CASES, progress, {preview: true, stars: DOC_STARS});
+    assert.deepEqual(preview.map(r => [r.state, r.playable]), [['open', true], ['closed', true]]);
+});
+
+test('caseRows: when progress could not load, every case is open and unstarred', () => {
+    assert.deepEqual(caseRows(CASES, null, {preview: false, stars: DOC_STARS}).map(r => [r.stars, r.state, r.playable]), [[0, 'open', true], [0, 'open', true]]);
+});
+
+test('caseListNotice covers a failed load and a class with every case closed', () => {
+    const closed = caseRows(CASES, {open: [], cases: []}, {preview: false, stars: DOC_STARS});
+    assert.equal(caseListNotice(closed, true, false), "Couldn't load your progress");
+    assert.equal(caseListNotice(closed, false, false), "Your teacher hasn't opened a case yet.");
+    assert.equal(caseListNotice(closed, false, true), null);
+    assert.equal(caseListNotice(caseRows(CASES, {open: ['acl'], cases: []}, {preview: false, stars: DOC_STARS}), false, false), null);
+});
+
+test('saveBody adds case_key only for a case, so other games send the same body as before', () => {
+    const stats = {hits: 1, misses: 0, friendly_hits: 0, best_combo: 1};
+    assert.equal(saveBody({key: 'germ-smash', difficulty: 'easy', score: 640, duration: 60, stats, roundId: 'ab'}),
+        JSON.stringify({game_key: 'germ-smash', difficulty: 'easy', score: 640, duration_sec: 60, stats, round_id: 'ab'}));
+    assert.equal(JSON.parse(saveBody({key: 'barangay-doc', difficulty: 'easy', score: 80, duration: 40, stats, roundId: 'ab', caseKey: 'acl'})).case_key, 'acl');
 });

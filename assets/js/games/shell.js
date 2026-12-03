@@ -163,9 +163,9 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const MAX_DT = 0.05;                      // a long frame never jumps the game ahead
 const COUNTDOWN = ['3', '2', '1', 'Go'];
 const COUNT_SECONDS = 0.7;                // each of 3, 2 and 1; play starts as "Go" shows
-const PANEL_SCREENS = ['loading', 'tap', 'menu', 'new', 'how', 'settings', 'scores', 'pause', 'over', 'error', 'missing'];
+const PANEL_SCREENS = ['loading', 'tap', 'menu', 'cases', 'casefile', 'new', 'how', 'settings', 'scores', 'pause', 'over', 'error', 'missing'];
 const BRAND_SCREENS = new Set(['loading', 'tap', 'menu']);
-const SUB_SCREENS = new Set(['new', 'how', 'settings', 'scores']);
+const SUB_SCREENS = new Set(['cases', 'casefile', 'new', 'how', 'settings', 'scores']);
 const LEVEL_NAMES = {easy: 'Easy', medium: 'Medium', hard: 'Hard'};
 const OVER_EXITS = ['playAgain', 'overMenu', 'overExit'];
 const SAVE_TIMEOUT_MS = 30000;            // a save still unanswered by then is offered Retry
@@ -190,6 +190,28 @@ function element(tag, className, text) {
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
     return node;
+}
+
+// ── Games with cases (Barangay Doc) ──
+// The case list: stars from each case's best score, closed cases marked (teachers in preview may still play them).
+// progress null means it couldn't load: every case is shown open and unstarred, since closing is a teaching aid, not a lock.
+export function caseRows(cases, progress, {preview, stars}) {
+    const best = Object.fromEntries(((progress && progress.cases) || []).map(c => [c.case_key, c.best_score]));
+    return cases.map(c => {
+        const state = !progress || progress.open.includes(c.key) ? 'open' : 'closed';
+        return {...c, stars: c.key in best ? starsFor(best[c.key], stars) : 0, state, playable: state === 'open' || preview};
+    });
+}
+
+export function caseListNotice(rows, failed, preview) {
+    if (failed) return "Couldn't load your progress";
+    if (!preview && rows.every(r => r.state === 'closed')) return "Your teacher hasn't opened a case yet.";
+    return null;
+}
+
+// The saved round's body; case_key only when the round was a case, so other games send exactly what they always did.
+export function saveBody({key, difficulty, score, duration, stats, roundId, caseKey}) {
+    return JSON.stringify({game_key: key, difficulty, score, duration_sec: duration, stats, round_id: roundId, ...(caseKey ? {case_key: caseKey} : {})});
 }
 
 export function boot() {
@@ -221,6 +243,8 @@ export function boot() {
     let game = null, instance = null, round = null, roundSeq = 0, overRoundId = 0, pendingSave = null;
     let saveState = 'none', leaveAction = null, scoresToken = 0, sections = null;
     let best = null, difficulty = 'medium', settingsFrom = 'menu', clock = 0, last = 0;
+    let chosenCase = null, caseToken = 0;     // games with cases: the case being played, and the latest case list load
+    const hasWebGL = (() => { try { return !!document.createElement('canvas').getContext('webgl'); } catch { return false; } })();
     const returnFocus = {};
     let audio = null, unlocked = false, musicBuffer = null, musicNode = null, musicGain = null;
     // A game without music has no Music setting, so its sound effects alone decide whether it is muted.
@@ -289,6 +313,8 @@ export function boot() {
             try { navigator.vibrate(ms); } catch { /* not allowed here */ }
         },
         get gameSettings() { return gameSettings(); },
+        stage: $('gameStage'),   // a 3D game's own canvas goes here
+        ui: $('gameUi'),         // the game's own buttons and text, shown while a round is live
         hud,
         gameOver
     };
@@ -310,7 +336,10 @@ export function boot() {
         $('hud').hidden = !roundShown;
         $('hudTime').hidden = !roundShown || typeof game.roundSeconds !== 'number';
         $('hudLives').hidden = !roundShown || typeof game.maxLives !== 'number';
-        $('hudDistance').hidden = !roundShown || game.roundSeconds !== null;
+        $('hudDistance').hidden = !roundShown || round.hud.metres === undefined;
+        // Only a game that put something in them gets these layers; for the others they would cover the canvas.
+        $('gameStage').hidden = !(roundShown || (name === 'over' && !!round)) || !$('gameStage').childElementCount;
+        $('gameUi').hidden = !live || !$('gameUi').childElementCount;
         $('touchControls').hidden = !(live && touchOn());
         $('pauseBtn').hidden = !live;
         document.body.classList.toggle('is-round', !!round && (roundShown || name === 'over'));
@@ -330,6 +359,8 @@ export function boot() {
         spans[0].textContent = first;
         spans[1].textContent = rest.join(' ');
         $('gameTagline').textContent = game.tagline;
+        document.querySelector('.hud-score .hud-label').textContent = game.scoreLabel || 'Score';
+        document.querySelector('#s-over .result .sub').textContent = game.scoreLabel || 'Score';
         document.title = `${game.title} | Anthropotomy`;
         for (const card of document.querySelectorAll('#s-new [data-level]')) card.querySelector('small').textContent = (game.levels && game.levels[card.dataset.level]) || '';
         const steps = (game.howToPlay || []).map(step => {
@@ -370,7 +401,18 @@ export function boot() {
         target.setAttribute('aria-label', `${count} of 3 stars`);
     }
 
+    // A game with cases shows a summary (its rank) in the menu instead of a best score.
+    function refreshSummary() {
+        if (!game || !game.menuSummary) return;
+        game.menuSummary(api).then(text => {
+            if (!text) return;
+            $('menuBestRow').replaceChildren(element('span', 'menu-summary', text));
+            $('menuBestRow').hidden = false;
+        }).catch(() => {});
+    }
+
     function renderMenuBest() {
+        if (game && game.menuSummary) return;
         $('menuBestRow').hidden = best === null || !game;
         if (best === null || !game) return;
         $('menuBest').textContent = formatScore(best);
@@ -444,7 +486,8 @@ export function boot() {
             $('scoresAllTime').textContent = formatScore(board.best.all_time);
             $('scoresWeek').textContent = board.best.week === null ? '–' : formatScore(board.best.week);
         }
-        $('scoresListTitle').textContent = board.section ? `This week in ${board.section}` : 'This week';
+        const listTitle = game.boardLabel || 'This week';
+        $('scoresListTitle').textContent = board.section ? `${listTitle} in ${board.section}` : listTitle;
         const view = boardView(board, isStudent ? user.user_id : null);
         $('scoresList').replaceChildren(...view.rows.map(row => {
             const item = element('li', row.own ? 'is-me' : '');
@@ -471,7 +514,62 @@ export function boot() {
 
     function back() {
         if (screen === 'settings' && settingsFrom === 'pause') return show('paused', $('pauseSettingsBtn'));
+        if ((screen === 'new' && game.cases) || screen === 'casefile') return show('cases');
         show('menu', returnFocus[screen]);
+    }
+
+    // ── The case list (games with cases) ──
+    async function loadCases() {
+        const token = ++caseToken;
+        const list = $('caseList');
+        $('caseHeader').replaceChildren();
+        list.replaceChildren();
+        if (game.needsWebGL && !hasWebGL) {
+            $('caseNotice').textContent = 'This game needs 3D graphics, which are turned off in this browser or device.';
+            $('caseNotice').hidden = false;
+            $('caseRetry').hidden = true;
+            return;
+        }
+        $('caseNotice').textContent = 'Loading your cases…';
+        $('caseNotice').hidden = false;
+        $('caseRetry').hidden = true;
+        let progress = null;
+        try { progress = await getJson(`games/cases.php?game=${encodeURIComponent(key)}`); } catch { /* shown below */ }
+        if (token !== caseToken) return;
+        const rows = caseRows(game.cases, progress, {preview, stars: game.stars});
+        const notice = caseListNotice(rows, !progress, preview);
+        $('caseNotice').textContent = notice || '';
+        $('caseNotice').hidden = !notice;
+        $('caseRetry').hidden = !!progress;
+        if (game.caseListHeader) $('caseHeader').replaceChildren(game.caseListHeader(progress));
+        list.replaceChildren(...rows.map(row => {
+            const item = element('li', `case-row${row.state === 'closed' ? ' is-closed' : ''}`);
+            const pick = element('button', 'case-pick');
+            pick.type = 'button';
+            pick.disabled = !row.playable;
+            const face = element('span', 'case-face', row.initials || row.title[0]);
+            const copy = element('span', 'case-copy');
+            copy.append(element('b', '', row.title), element('span', '', row.patient));
+            pick.append(face, copy);
+            if (row.state === 'closed') pick.append(element('span', 'case-tag', 'Not open yet'));
+            const stars = element('span', 'stars');
+            renderStars(stars, row.stars);
+            pick.append(stars);
+            pick.addEventListener('click', () => { chosenCase = row.key; returnFocus.new = pick; show('new'); });
+            item.append(pick);
+            if (row.stars > 0 && game.caseFile) {
+                const file = element('button', 'btn small case-file-btn');
+                file.type = 'button';
+                file.append(icon('file-text'), 'Case file');
+                file.addEventListener('click', () => {
+                    $('caseFileBody').replaceChildren(game.caseFile(row.key));
+                    returnFocus.casefile = file;
+                    show('casefile');
+                });
+                item.append(file);
+            }
+            return item;
+        }));
     }
 
     function exit() {
@@ -556,6 +654,7 @@ export function boot() {
         }
         if (typeof distance === 'number') {
             const metres = `${formatScore(Math.floor(distance))} m`;
+            if (shown.metres === undefined) $('hudDistance').hidden = false;
             if (metres !== shown.metres) { shown.metres = metres; $('hudDistanceText').textContent = metres; }
         }
         if (typeof timeLeft !== 'number') return;
@@ -602,12 +701,18 @@ export function boot() {
         wakeAudio(audio);
         selectLevel(level);
         if (!instance) instance = game.create(canvas, api);
-        round = {id: ++roundSeq, uid: newRoundId(), difficulty: level, phase: 'countdown', paused: false, step: 0, countdown: COUNT_SECONDS, playSeconds: 0, hud: {}};
+        round = {id: ++roundSeq, uid: newRoundId(), difficulty: level, caseKey: game.cases ? chosenCase : null, phase: 'countdown', paused: false, step: 0, countdown: COUNT_SECONDS, playSeconds: 0, hud: {}};
         $('hudTime').classList.remove('is-low');
-        instance.start(level);
+        $('gameUi').replaceChildren();
+        if (game.cases) instance.start(level, chosenCase); else instance.start(level);
         mode = 'round';
-        show('countdown');
-        showCount(0);
+        if (game.countdown === false) {
+            round.phase = 'playing';
+            show('playing');
+        } else {
+            show('countdown');
+            showCount(0);
+        }
         syncMusic();
     }
 
@@ -637,7 +742,9 @@ export function boot() {
         round = null;
         mode = 'backdrop';
         countdownEl.hidden = true;
+        $('gameUi').replaceChildren();
         renderMenuBest();
+        refreshSummary();
         show('menu', focusTarget);
         syncMusic();
     }
@@ -660,9 +767,11 @@ export function boot() {
         $('overBadges').hidden = true;
         $('overBadges').replaceChildren();
         hideLeave();
+        const overText = game.overText || "Time's up";
+        $('overTitle').textContent = overText;
         show('over');
-        announce(`Time's up. Score ${formatScore(score)}, ${stars} of 3 stars.`);
-        const body = JSON.stringify({game_key: key, difficulty: round.difficulty, score, duration_sec: Math.round(round.playSeconds), stats, round_id: round.uid});
+        announce(`${overText}. ${game.scoreLabel || 'Score'} ${formatScore(score)}, ${stars} of 3 stars.`);
+        const body = saveBody({key, difficulty: round.difficulty, score, duration: Math.round(round.playSeconds), stats, roundId: round.uid, caseKey: round.caseKey});
         if (preview) setSave(round.id, 'preview');
         else save(round.id, body);
     }
@@ -804,7 +913,8 @@ export function boot() {
             const sounds = Object.entries(assets.sounds || {});
             const total = 1 + images.length + sounds.length + (assets.music ? 1 : 0);
             let done = 0;
-            const tick = () => setProgress(++done / total);
+            // A game with preload() (a 3D game's scripts and models) gets the last 60% of the bar.
+            const tick = () => setProgress((++done / total) * (game.preload ? 0.4 : 1));
             if ((sounds.length || assets.music) && !audio) {
                 const Context = window.AudioContext || window.webkitAudioContext;
                 if (Context) audio = new Context();
@@ -828,6 +938,8 @@ export function boot() {
                 ...(assets.music ? [fetchAudio(soundUrl(base, assets.music, canPlayOgg)).then(buffer => { musicBuffer = buffer; }, () => {}).then(tick)] : [])
             ]);
             api.images = loaded;
+            if (game.preload) await game.preload(api, fraction => setProgress(0.4 + 0.6 * Math.max(0, Math.min(1, fraction))));
+            refreshSummary();
             show('tap');
         } catch {
             show('error');
@@ -848,7 +960,8 @@ export function boot() {
             cellBox: () => (instance && instance.cellBox ? instance.cellBox() : null),
             tileCenter: (r, c) => (instance && instance.tileCenter ? instance.tileCenter(r, c) : null),
             get screen() { return screen; },
-            get sounds() { return Object.keys(buffers); }
+            get sounds() { return Object.keys(buffers); },
+            get caseKey() { return round ? round.caseKey : chosenCase; }
         };
     }
 
@@ -864,10 +977,13 @@ export function boot() {
         const action = button.dataset.action;
         if (action === 'exit') return exit();
         if (action === 'settings') settingsFrom = 'menu';
-        returnFocus[action] = button;
-        show(action);
+        const screenName = action === 'new' && game.cases ? 'cases' : action;
+        returnFocus[screenName] = button;
+        show(screenName);
         if (action === 'scores') loadScores();
+        if (screenName === 'cases') loadCases();
     });
+    $('caseRetry').addEventListener('click', loadCases);
     $('scoresSection').addEventListener('change', loadScores);
     $('scoresRetry').addEventListener('click', loadScores);
     for (const button of document.querySelectorAll('.panel .back')) button.addEventListener('click', back);
