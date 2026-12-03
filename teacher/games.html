@@ -61,6 +61,7 @@
       <div class="tg-tabs" id="gamesTabs" role="tablist" aria-label="Games">
         <button type="button" class="tab-btn active" role="tab" id="tab-leaderboard" aria-controls="panel-leaderboard" aria-selected="true">Leaderboard</button>
         <button type="button" class="tab-btn" role="tab" id="tab-badges" aria-controls="panel-badges" aria-selected="false" tabindex="-1">Badges</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-cases" aria-controls="panel-cases" aria-selected="false" tabindex="-1">Cases</button>
       </div>
 
       <!-- Leaderboard -->
@@ -104,6 +105,26 @@
           </table>
         </div>
         <div class="dashboard-empty" id="badgesEmpty" hidden><strong id="badgesEmptyTitle">No badges yet</strong><p id="badgesEmptyText">Choose Add badge to set a goal for students.</p></div>
+      </section>
+
+      <!-- Cases (Barangay Doc): each student's best stars per case; a case opens or closes for every section -->
+      <section class="tg-panel" id="panel-cases" role="tabpanel" aria-labelledby="tab-cases" hidden>
+        <div class="tg-panel-head">
+          <div class="tg-panel-copy">
+            <h2 class="section-title">Barangay Doc cases</h2>
+            <p class="tg-note">Each student's best stars in each case. Open a case when its topic comes up in class; students see a closed case as “Not open yet”.</p>
+          </div>
+          <div class="tg-filters"><div class="tg-field"><label for="casesSection">Section</label><select id="casesSection"></select></div></div>
+        </div>
+        <p class="sd-loading" id="casesLoading">Loading cases…</p>
+        <div class="table-wrapper" id="casesTableWrap" hidden>
+          <table class="data-table tg-table">
+            <caption class="sr-only">Best stars in each case</caption>
+            <thead><tr id="casesHead"></tr></thead>
+            <tbody id="casesRows"></tbody>
+          </table>
+        </div>
+        <div class="dashboard-empty" id="casesEmpty" hidden><strong id="casesEmptyTitle">No students yet</strong><p id="casesEmptyText"></p></div>
       </section>
     </div>
   </main>

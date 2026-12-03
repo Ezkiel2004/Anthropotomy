@@ -193,7 +193,7 @@ for(const page of ['dashboard','students','modules','assessments','games','monit
         const shown=id=>`getComputedStyle(document.getElementById('${id}')).display!=='none'`;
         const pick=(id,value)=>evaluate(`(()=>{const s=document.getElementById('${id}');s.value=${JSON.stringify(value)};s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
         const boardRows=`[...document.querySelectorAll('#boardRows tr')].map(r=>[r.querySelector('.tg-rank').textContent,r.querySelector('.tg-board-name').textContent,r.querySelector('.tg-board-value').textContent])`;
-        assert.deepEqual(await evaluate(`[...document.querySelectorAll('#gamesTabs [role="tab"]')].map(t=>[t.textContent.trim(),t.getAttribute('aria-selected')])`),[['Leaderboard','true'],['Badges','false']],'Two tabs, Leaderboard and Badges, with Leaderboard selected');
+        assert.deepEqual(await evaluate(`[...document.querySelectorAll('#gamesTabs [role="tab"]')].map(t=>[t.textContent.trim(),t.getAttribute('aria-selected')])`),[['Leaderboard','true'],['Badges','false'],['Cases','false']],'Three tabs, Leaderboard, Badges and Cases, with Leaderboard selected');
         assert.ok(await evaluate(`[...document.querySelectorAll('#gamesTabs [role="tab"]')].every(t=>{const p=document.getElementById(t.getAttribute('aria-controls'));return p&&p.getAttribute('role')==='tabpanel'&&p.getAttribute('aria-labelledby')===t.id&&p.hidden===(t.getAttribute('aria-selected')!=='true');})`),'Each tab controls its own panel, and only the selected panel shows');
         assert.equal(await evaluate(`document.querySelectorAll('#panel-sets,#panel-missed,#setModal,#setRows,#missedRows').length`),0,'The game sets and most-missed panels are gone');
         await evaluate(`document.getElementById('tab-leaderboard').focus()`);
@@ -229,10 +229,10 @@ for(const page of ['dashboard','students','modules','assessments','games','monit
         assert.ok(await waitFor(`document.getElementById('boardValueHead').textContent==='Points'&&document.querySelectorAll('#boardRows tr').length===${board.length}`),'All games brings the points board back');
         // Badges: the updated goals; retired quiz goals are hidden; built-ins can be turned off but not deleted.
         await evaluate(`document.getElementById('tab-badges').click()`);
-        assert.ok(await waitFor(`document.querySelectorAll('#badgeRows tr.is-builtin').length===11`),'The badges list shows the 11 built-in badges that still have a goal');
+        assert.ok(await waitFor(`document.querySelectorAll('#badgeRows tr.is-builtin').length===12`),'The badges list shows the 12 built-in badges that still have a goal');
         assert.ok(await evaluate(`![...document.querySelectorAll('#badgeRows .tg-badge-title')].some(e=>['Flawless','Explorer','Globetrotter'].includes(e.textContent))`),'Badges whose goal was retired are hidden');
         assert.ok(await evaluate(`[...document.querySelectorAll('#badgeRows tr.is-builtin')].every(r=>!r.querySelector('[data-action="delete"]')&&r.querySelector('[data-action="toggle"]'))`),'Built-in badges can be turned off but not deleted');
-        assert.deepEqual(await evaluate(`[...document.querySelectorAll('#badgeMetric option')].map(o=>o.value)`),['study_days_total','total_time_hours','avg_quiz_score','quizzes_taken','quizzes_passed','systems_explored','games_played','best_game_streak','total_points','games_variety'],'The goal list is the server\'s badge metrics');
+        assert.deepEqual(await evaluate(`[...document.querySelectorAll('#badgeMetric option')].map(o=>o.value)`),['study_days_total','total_time_hours','avg_quiz_score','quizzes_taken','quizzes_passed','systems_explored','games_played','best_game_streak','total_points','games_variety','cases_closed'],'The goal list is the server\'s badge metrics');
         assert.equal(await evaluate(`document.querySelector('#badgeMetric option[value="games_variety"]').textContent`),'Different games played','games_variety reads Different games played');
         await evaluate(`document.getElementById('newBadgeBtn').click()`);
         assert.ok(await evaluate(`${shown('badgeModal')}&&document.getElementById('badgeModal').contains(document.activeElement)`),'Add badge opens its dialog with focus inside it');
@@ -677,6 +677,9 @@ const stopIntercepting=async()=>{intercept=null;await call('Fetch.disable');};
     assert.ok(await waitFor(`document.getElementById('saveStatus').textContent.trim().startsWith('Saved')`),'The round saves');
     await evaluate(`document.getElementById('overExit').click()`);
 }
+// Barangay Doc's gallery card shows the rank and cases closed instead of a best score (slice 1, Task 8).
+assert.ok(await waitFor(`location.pathname==='/student/games.html'&&document.querySelector('#gameGallery [data-game="barangay-doc"] .game-card-best')?.dataset.loaded==='true'`),'The Barangay Doc card loads');
+assert.equal(await evaluate(`document.querySelector('#gameGallery [data-game="barangay-doc"] .game-card-best-value').textContent`),'Rank: Student nurse · 1 of 1 cases closed','The card shows the rank and the case the integration rounds closed (best 90)');
 // Barangay Doc (slice 1, Task 6): the case list, the 3D intro, the scan step with the lens, pausing mid-hold, a resize
 // mid-scan, the keyboard, region announcements, a patient that fails to load, a lost WebGL context, and no WebGL at all.
 {
@@ -874,6 +877,30 @@ const stopIntercepting=async()=>{intercept=null;await call('Fetch.disable');};
     assert.ok(await evaluate('window.__doc.idle'),'With Reduce motion the tool appears at once');
     await evaluate(`localStorage.removeItem('anthropotomy_game_settings')`);
     await navigate('/student/games.html');
+    // Task 8: the card, the badge, the menu rank, the case list header, a case file from the list, and a closed case.
+    assert.ok(await waitFor(`document.querySelector('#gameGallery [data-game="barangay-doc"] .game-card-best')?.dataset.loaded==='true'`),'The card loads again');
+    assert.equal(await evaluate(`document.querySelector('#gameGallery [data-game="barangay-doc"] .game-card-best-value').textContent`),'Rank: Student nurse · 1 of 1 cases closed','After the case the card counts it');
+    assert.ok(await waitFor(`[...document.querySelectorAll('#badgeList .game-badge.is-earned .sd-ach-name')].some(e=>e.textContent==='First Patient')`),'The student has the First Patient badge');
+    await navigate('/student/play.html?game=barangay-doc&seed=1');
+    assert.ok(await on('tap'),'Barangay Doc loads for the menu checks');
+    await evaluate(`document.getElementById('tapStart').click()`);
+    assert.ok(await waitFor(`document.getElementById('menuBestRow').textContent==='Rank: Student nurse'`),'The menu shows the rank');
+    await evaluate(`document.querySelector('#s-menu [data-action="new"]').click()`);
+    assert.ok(await waitFor(`!!document.querySelector('#caseHeader .doc-rank')&&document.querySelector('#caseHeader .doc-kit').textContent==='X-ray lens'`),'The case list header shows the rank and the X-ray lens in the kit');
+    await evaluate(`document.querySelector('#caseList .case-file-btn').click()`);
+    assert.ok(await on('casefile'),'Case file opens from the list');
+    assert.equal(await evaluate(`document.querySelectorAll('#caseFileBody tbody tr').length`),4,'The case file from the list has its 4 parts');
+    assert.ok(await evaluate(`!document.querySelector('#gameStage canvas')`),'The case file from the list loads no 3D');
+    await evaluate(`document.querySelector('#s-casefile .back').click()`);
+    assert.ok(await on('cases'),'Back returns to the case list');
+    assert.ok((await teacherApi('games/cases.php','POST',{game:'barangay-doc',case_key:'acl',open:false})).success,'The teacher closes the ACL case');
+    await evaluate(`document.querySelector('#s-cases .back').click();document.querySelector('#s-menu [data-action="new"]').click()`);
+    assert.ok(await waitFor(`document.querySelector('#caseList .case-tag')?.textContent==='Not open yet'&&document.querySelector('#caseList .case-pick').disabled`),'Review Focus 5: a closed case shows Not open yet and cannot be chosen');
+    assert.equal(await evaluate(`document.getElementById('caseNotice').textContent`),"Your teacher hasn't opened a case yet.",'With every case closed the list says so');
+    assert.ok((await teacherApi('games/cases.php','POST',{game:'barangay-doc',case_key:'acl',open:true})).success,'The teacher reopens it');
+    await evaluate(`document.querySelector('#s-cases .back').click();document.querySelector('#s-menu [data-action="new"]').click()`);
+    assert.ok(await waitFor(`!document.querySelector('#caseList .case-tag')&&!document.querySelector('#caseList .case-pick').disabled`),'A reopened case can be chosen');
+    await navigate('/student/games.html');
 }
 // The Games page: one card per finished game (only Germ Smash) with the student's best, this week's points and the badges.
 {
@@ -1001,6 +1028,28 @@ for(const page of ['dashboard','lessons','quiz','progress','scores','notificatio
         await call('Emulation.clearDeviceMetricsOverride');
     }
     checked++;
+}
+// The teacher's Cases tab (Barangay Doc, slice 1, Task 8).
+{
+    await evaluate(`Auth.logout()`);
+    await pause(700);
+    await navigate('/login.html');
+    await evaluate(`document.getElementById('username').value=${JSON.stringify(credentials.username)};document.getElementById('password').value=${JSON.stringify(credentials.password)};handleLogin();`);
+    assert.ok(await waitFor(`location.pathname.startsWith('/teacher/')`),'The teacher signs in again');
+    await navigate('/teacher/games.html#cases');
+    assert.ok(await waitFor(`document.getElementById('tab-cases').getAttribute('aria-selected')==='true'&&!document.getElementById('casesTableWrap').hidden`),'The Cases tab opens from the address and loads');
+    assert.ok(await evaluate(`!!document.getElementById('casesSection').options.length`),'The Cases tab has a section picker');
+    assert.ok(await evaluate(`[...document.querySelectorAll('#casesRows tr')].some(r=>r.querySelector('[aria-label="3 of 3 stars"]'))`),"The student's best (90) shows 3 stars");
+    const toggle=`document.querySelector('#casesHead [role="switch"]')`;
+    assert.equal(await evaluate(`${toggle}.getAttribute('aria-checked')`),'true','The ACL case starts open');
+    await evaluate(`${toggle}.click()`);
+    assert.ok(await waitFor(`${toggle}.getAttribute('aria-checked')==='false'&&document.body.innerText.includes('Game-day ACL is closed')`),'Closing a case saves and says so');
+    await navigate('/teacher/games.html#cases');
+    assert.ok(await waitFor(`${toggle}?.getAttribute('aria-checked')==='false'`),'The closed case stays closed after a reload');
+    await evaluate(`${toggle}.click()`);
+    assert.ok(await waitFor(`${toggle}.getAttribute('aria-checked')==='true'`),'Reopening it saves');
+    await evaluate(`document.getElementById('tab-badges').click()`);
+    assert.ok(await waitFor(`[...document.getElementById('badgeMetric').options].some(o=>o.textContent==='Cases closed')`),'The badge goal list offers Cases closed');
 }
 await call('Page.close');socket.close();
 assert.deepEqual(errors,[],'No uncaught browser exceptions');

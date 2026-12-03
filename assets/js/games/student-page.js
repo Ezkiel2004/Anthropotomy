@@ -3,6 +3,8 @@
 // user-supplied, so they only ever reach the page through textContent and attribute setters.
 
 import {GAMES, bestScore} from './shell.js?v=20261112-files1';
+import doc from './barangay-doc.js';
+import {rankFor, STARS} from './doc/engine.js';
 
 const SPRITE = '../assets/icons/interface.svg?v=20261112-icons5';
 
@@ -94,7 +96,7 @@ function main() {
         for (const [key, game] of Object.entries(GAMES)) {
             const {card, best} = gameCard(key, game);
             gallery.append(card);
-            loadBest(key, best);
+            if (key === doc.key) loadCaseSummary(best); else loadBest(key, best);
         }
     }
 
@@ -105,6 +107,22 @@ function main() {
             const best = bestScore(board.best);
             value.textContent = best === null ? 'No score yet' : number(best);
             box.classList.toggle('is-empty', best === null);
+        } catch {
+            value.textContent = 'Couldn’t load';
+            box.classList.add('is-empty');
+        }
+        box.dataset.loaded = 'true';
+    }
+
+    // Barangay Doc has no single best score: its card shows the rank and how many cases are closed (40 coins or more).
+    async function loadCaseSummary(box) {
+        const value = box.querySelector('.game-card-best-value');
+        box.querySelector('.game-card-best-label').textContent = 'Your progress';
+        try {
+            const data = await getData('games/cases.php?game=barangay-doc');
+            const best = Object.fromEntries(data.cases.map(c => [c.case_key, c.best_score]));
+            const closed = doc.cases.filter(c => (best[c.key] || 0) >= STARS[0]).length;
+            value.textContent = `Rank: ${rankFor(best).title} · ${closed} of ${doc.cases.length} cases closed`;
         } catch {
             value.textContent = 'Couldn’t load';
             box.classList.add('is-empty');

@@ -4,7 +4,9 @@
 // input values and attribute setters, never parsed as HTML.
 // Importing this module touches no DOM; main() runs only in a page.
 
-import {GAMES} from './shell.js?v=20261112-files1';
+import {GAMES, starsFor} from './shell.js?v=20261112-files1';
+import doc from './barangay-doc.js';
+import {STARS} from './doc/engine.js';
 
 const SPRITE = '../assets/icons/interface.svg?v=20261112-icons5';
 
@@ -26,6 +28,7 @@ export const METRICS = [
     {key: 'best_game_streak', label: 'Best combo in one round', group: 'Games', unit: 'hits in a row'},
     {key: 'total_points', label: 'Total game points', group: 'Games', unit: 'points'},
     {key: 'games_variety', label: 'Different games played', group: 'Games', unit: 'different games'},
+    {key: 'cases_closed', label: 'Cases closed', group: 'Games', unit: 'Barangay Doc cases'},
 ];
 
 const ALL_GAMES = 'all';
@@ -227,11 +230,73 @@ function main() {
         state.section = sections[0] || '';
         sectionPicker.replaceChildren(...sections.map(section => new Option(section, section)));
         sectionPicker.disabled = !sections.length;
+        casesPicker.replaceChildren(...sections.map(section => new Option(section, section)));
+        if (sections.length) loadCases();
         if (!state.section) {
             emptyText('board', 'Sections couldn’t load', 'Refresh the page to try again.');
             return;
         }
         loadBoard();
+    }
+
+    // ── Cases (Barangay Doc): each student's best stars per case, and a switch per case that opens or closes it ──
+    const casesPicker = $('casesSection');
+    let casesToken = 0;
+    casesPicker.addEventListener('change', () => loadCases());
+    async function loadCases() {
+        const token = ++casesToken;
+        showList('cases', 'loading');
+        try {
+            const data = await request(`games/cases.php?game=barangay-doc&section=${encodeURIComponent(casesPicker.value)}`);
+            if (token === casesToken) renderCases(data);
+        } catch (error) {
+            if (token === casesToken) emptyText('cases', 'The cases couldn’t load', `${error.message} Choose the section again to retry.`);
+        }
+    }
+    function caseSwitch(c, on) {
+        const control = el('button', 'tg-switch', null, {type: 'button', role: 'switch', 'aria-checked': String(on), 'aria-label': `${c.title}: open for students`});
+        control.append(el('span', 'tg-switch-track'), el('span', 'tg-switch-text', on ? 'Open' : 'Closed'));
+        control.addEventListener('click', () => toggleCase(c, control));
+        return control;
+    }
+    function renderCases(data) {
+        $('casesHead').replaceChildren(el('th', '', 'Student', {scope: 'col'}), ...doc.cases.map(c => {
+            const head = el('th', '', null, {scope: 'col'});
+            const wrap = el('span', 'tg-case-head');
+            wrap.append(el('span', '', c.title), caseSwitch(c, data.open.includes(c.key)));
+            head.append(wrap);
+            return head;
+        }));
+        $('casesRows').replaceChildren(...data.students.map(student => {
+            const row = el('tr');
+            row.append(el('th', 'tg-board-name', student.full_name, {scope: 'row'}));
+            for (const c of doc.cases) {
+                const best = student.cases[c.key], cell = el('td');
+                if (best === null || best === undefined) cell.append(el('span', 'tg-sub', '–', {'aria-label': 'Not played'}));
+                else {
+                    const count = starsFor(best, STARS), stars = el('span', 'tg-stars', null, {role: 'img', 'aria-label': `${count} of 3 stars`});
+                    for (let i = 0; i < 3; i++) { const star = iconNode('medal'); if (i < count) star.classList.add('is-on'); stars.append(star); }
+                    cell.append(stars);
+                }
+                row.append(cell);
+            }
+            return row;
+        }));
+        if (!data.students.length) emptyText('cases', 'No students in this section yet', 'Students show here once they sign up.');
+        else showList('cases', 'table');
+    }
+    async function toggleCase(c, control) {
+        const open = control.getAttribute('aria-checked') !== 'true';
+        control.disabled = true;
+        try {
+            await request('games/cases.php', {method: 'POST', body: {game: 'barangay-doc', case_key: c.key, open}});
+            control.setAttribute('aria-checked', String(open));
+            control.querySelector('.tg-switch-text').textContent = open ? 'Open' : 'Closed';
+            showToast(open ? `${c.title} is open. Students can play it.` : `${c.title} is closed. Students see “Not open yet”.`, 'success');
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+        control.disabled = false;
     }
 
     // ── Badges: built-in ones can be edited or turned off, never deleted (the migration would bring them
