@@ -276,3 +276,10 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
 .doc-chip.t1{background:rgba(247,201,72,.18);color:#ffe7a6}
 .doc-chip.t2,.doc-chip.last{background:rgba(44,207,154,.16);color:#bff3df}
 .doc-closing{margin:0;color:var(--soft);font-size:14px;line-height:1.5}
+.doc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.doc-toggle{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border:0;border-radius:14px;background:var(--raised);color:#fff;font:700 14px "Plus Jakarta Sans",sans-serif;text-align:left;cursor:pointer}
+.doc-toggle .ui-icon{width:18px;height:18px;flex-shrink:0}
+.doc-toggle[aria-pressed="true"]{background:rgba(63,184,245,.16);box-shadow:inset 0 0 0 2px var(--sky)}
+.doc-toggle.done{background:rgba(44,207,154,.14);color:#bff3df;box-shadow:inset 0 0 0 1px rgba(44,207,154,.5)}
+.doc-toggle:focus-visible,.doc-use:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.doc-use{justify-content:center;background:var(--sky);color:#06121c}

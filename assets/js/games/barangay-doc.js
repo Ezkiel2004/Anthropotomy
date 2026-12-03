@@ -3,7 +3,7 @@
 import {createCase, LEVELS, STARS, HOLD_SECONDS, hintWarmth, rankFor, coinsFor} from './doc/engine.js';
 import acl from './doc/cases/acl.js';
 import {createStage} from './doc/stage3d.js';
-import {h, stepTray, introTray, messageTray, loadingTray, caseFileNode} from './doc/tray.js';
+import {h, icon, stepTray, introTray, messageTray, loadingTray, caseFileNode} from './doc/tray.js';
 
 const CASES = {acl};
 const BASE = '../assets/games/barangay-doc/';
@@ -110,7 +110,10 @@ function createInstance(api) {
         stage.onLost(() => { state.phase = 'lost'; setTray(messageTray('The 3D view stopped.', restore)); });
         const canvas = stage.canvas;
         canvas.addEventListener('pointermove', event => moveLens(event));
-        canvas.addEventListener('pointerdown', event => { event.preventDefault(); moveLens(event); });
+        canvas.addEventListener('pointerdown', event => {
+            event.preventDefault();
+            if (state.phase === 'step' && step().type === 'treat') tapStage(event); else moveLens(event);
+        });
         stage.resize();
     }
 
@@ -162,8 +165,96 @@ function createInstance(api) {
         } else {
             stage.setLens(null);
             ring.hidden = label.hidden = true;
-            setTray(stepTray(tray));
+            if (s.type === 'chart') renderChart(tray);
+            else renderTreat(tray);
         }
+    }
+
+    const feedback = (text, tone = '') => {
+        const line = ui.querySelector('#docFeedback');
+        if (line) { line.textContent = text; line.className = `doc-feedback ${tone}`.trim(); }
+    };
+    const coins = () => api.hud({score: coinsFor(session.state.mistakes, level)});
+    const nextButton = text => h('button', {class: 'btn primary', type: 'button', id: 'docNext', onclick: () => { session.next(); showStep(); }}, text);
+
+    // ── Chart: toggle the systems, then Check ──
+    function renderChart(tray) {
+        const toggles = step().options.map(o => h('button', {class: 'doc-toggle', type: 'button', 'aria-pressed': 'false',
+            onclick: event => { session.toggle(o.key); event.currentTarget.setAttribute('aria-pressed', String(session.state.picked.has(o.key))); }}, o.label));
+        setTray(stepTray({...tray, controls: [h('div', {class: 'doc-grid', role: 'group', 'aria-label': 'Body systems'}, toggles)],
+            actions: [h('button', {class: 'btn primary', type: 'button', onclick: check}, 'Check')]}));
+    }
+
+    function check() {
+        for (const event of session.check()) {
+            if (event.type === 'error') feedback(event.text);
+            if (event.type === 'mistake') { api.sound('wrong'); api.vibrate(60); feedback(event.text, 'bad'); coins(); }
+            if (event.type === 'right') {
+                api.sound('apply');
+                feedback(event.text, 'ok');
+                stage.glow(Object.keys(stage.nodes).filter(name => name.startsWith('inner_')));
+                ui.querySelector('.doc-actions').replaceChildren(nextButton('Next: first aid'));
+            }
+        }
+    }
+
+    // ── Treat: pick a tool, then tap the target (or Use on <target>) ──
+    function renderTreat(tray) {
+        const s = step();
+        const tools = s.tools.map(t => h('button', {class: 'doc-toggle', type: 'button', 'aria-pressed': 'false', 'data-tool': t.key, onclick: () => pickTool(t.key)}, t.label));
+        const use = h('button', {class: 'btn doc-use', type: 'button', id: 'docUse', hidden: true, onclick: () => applyTool(true)}, `Use on ${s.targetLabel}`);
+        setTray(stepTray({...tray, controls: [h('div', {class: 'doc-grid', role: 'group', 'aria-label': 'Tools'}, tools), use]}));
+    }
+
+    function pickTool(key) {
+        session.pick(key);
+        for (const b of ui.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === key));
+        ui.querySelector('#docUse').hidden = false;
+    }
+
+    function applyTool(onTarget) {
+        const events = session.apply(onTarget);
+        for (const b of ui.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', 'false');
+        const use = ui.querySelector('#docUse');
+        if (use) use.hidden = true;
+        for (const event of events) {
+            if (event.type === 'error') feedback(event.text);
+            if (event.type === 'tool' && event.right) {
+                api.sound('apply');
+                stage.flyTool(event.key);
+                const done = ui.querySelector(`[data-tool="${event.key}"]`);
+                done.classList.add('done');
+                done.prepend(icon('check'));
+                feedback(event.text, 'ok');
+            }
+            if (event.type === 'tool' && !event.right) { api.sound('wrong'); api.vibrate(60); stage.rejectTool(event.key); feedback(event.text, 'bad'); coins(); }
+            if (event.type === 'shape') stage.setShape(event.name, event.value);
+            if (event.type === 'treated') setTimeout(() => { if (session.next().some(e => e.type === 'file')) showFile(); }, api.reducedMotion ? 0 : 900);
+        }
+    }
+
+    function tapStage(event) {
+        const box = stage.canvas.getBoundingClientRect();
+        const region = stage.regionAt(event.clientX - box.left, event.clientY - box.top);
+        applyTool(!!region && region.name === step().target);
+    }
+
+    // ── The case file: the inner layer on its own behind the tray's case file, then Finish case ──
+    function showFile() {
+        state.phase = 'file';
+        stage.shot('cam_file');
+        const c = stage.canvas;
+        stage.setLens({x: c.clientWidth / 2, y: c.clientHeight / 2, r: Math.hypot(c.clientWidth, c.clientHeight)});
+        ring.hidden = label.hidden = true;
+        setTray([caseFileNode(data, finish)]);
+    }
+
+    function finish() {
+        if (state.finished) return;
+        state.finished = true;
+        const {score, stats} = session.result();
+        api.sound('closed');
+        api.gameOver({score, stats, caseKey: data.key});
     }
 
     function paintLens() {
@@ -235,6 +326,7 @@ function createInstance(api) {
             },
             scanAt(x, y) { const box = stage.canvas.getBoundingClientRect(); placeLens(x - box.left, y - box.top); },
             shape: name => stage.shape(name),
+            get stage() { return stage; },
             loseContext: () => stage.forceContextLoss()
         };
     }
@@ -247,6 +339,7 @@ function createInstance(api) {
             session = createCase(data, level);
             state.warmth = 0;
             state.region = null;
+            state.finished = false;
             api.hud({score: 100});
             load();
         },

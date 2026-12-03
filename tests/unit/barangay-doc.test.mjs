@@ -106,7 +106,11 @@ test('chart: Medium never names the fix', () => {
     s.next();
     s.toggle('digestive');
     s.check();
-    assert.ok(!s.check()[0].text.includes('Look at'));
+    s.toggle('digestive');
+    s.toggle('respiratory');
+    const second = s.check();
+    assert.equal(s.state.mistakes, 2);
+    assert.ok(!second[0].text.includes('Look at'));
 });
 
 test('chart: correct with an allowed pick adds its note; a second Check does nothing', () => {
@@ -220,4 +224,17 @@ test('Barangay Doc is in the shell game list and its files exist', () => {
         assert.ok(fs.existsSync(dir + file), file);
         assert.ok(fs.existsSync(dir + file.replace('.ogg', '.m4a')), file + ' has an .m4a copy');
     }
+});
+
+test('chart: Check again with the same wrong picks is not a second mistake (a double press)', () => {
+    const s = play();
+    s.scan(0.6, 0, 10);
+    s.next();
+    s.toggle('respiratory');
+    assert.equal(s.check()[0].type, 'mistake');
+    assert.deepEqual(s.check(), []);
+    assert.equal(s.state.mistakes, 1);
+    s.toggle('digestive');
+    assert.equal(s.check()[0].type, 'mistake');
+    assert.equal(s.state.mistakes, 2);
 });

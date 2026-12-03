@@ -53,7 +53,7 @@ def box(name, size, loc, colour=None, props=None):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
     obj = bpy.context.active_object
     obj.scale = size
-    bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)   # keep the origin where the shape is
     return _finish(obj, name, colour, props)
 
 
@@ -63,7 +63,7 @@ def rod(name, a, b, r, colour=None, props=None, vertices=12):
     obj = bpy.context.active_object
     obj.rotation_mode = 'QUATERNION'
     obj.rotation_quaternion = (b - a).normalized().to_track_quat('Z', 'Y')
-    bpy.ops.object.transform_apply(rotation=True)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
     return _finish(obj, name, colour, props)
 
 
@@ -71,7 +71,7 @@ def ball(name, loc, r, colour=None, props=None, scale=(1, 1, 1)):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=r, location=loc)
     obj = bpy.context.active_object
     obj.scale = scale
-    bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)   # keep the origin where the shape is
     return _finish(obj, name, colour, props)
 
 
@@ -102,7 +102,7 @@ def join(name, objects):
     bpy.context.view_layer.objects.active = objects[0]
     bpy.ops.object.join()
     objects[0].name = name
-    objects[0].data.name = name
+    objects[0].data.name = f'{name}_mesh'   # not the node's own name: three.js would rename the node to keep names unique
     return objects[0]
 
 

@@ -43,7 +43,7 @@ export function validateCase(data) {
 
 export function createCase(data, level) {
     const state = {stepIndex: 0, mistakes: 0, hits: 0, combo: 0, bestCombo: 0, hold: 0, found: false, picked: new Set(), used: new Set(), tool: null,
-        checked: false, stepMistakes: 0, shaped: false, file: false, finished: false};
+        checked: false, stepMistakes: 0, lastWrong: null, shaped: false, file: false, finished: false};
     let result = null;
     const step = () => data.steps[state.stepIndex];
     const hit = () => { state.hits++; state.combo++; state.bestCombo = Math.max(state.bestCombo, state.combo); };
@@ -73,7 +73,7 @@ export function createCase(data, level) {
         next() {
             if (!done()) return [];
             state.stepIndex++;
-            Object.assign(state, {hold: 0, found: false, picked: new Set(), used: new Set(), tool: null, checked: false, stepMistakes: 0});
+            Object.assign(state, {hold: 0, found: false, picked: new Set(), used: new Set(), tool: null, checked: false, stepMistakes: 0, lastWrong: null});
             if (state.stepIndex < data.steps.length) return [{type: 'step', index: state.stepIndex}];
             state.file = true;
             return [{type: 'file'}];
@@ -88,9 +88,12 @@ export function createCase(data, level) {
             const s = step();
             if (s?.type !== 'chart' || state.checked) return [];
             if (!state.picked.size) return [{type: 'error', text: 'Pick at least one first.'}];
+            const picks = [...state.picked].sort().join(',');
+            if (picks === state.lastWrong) return [];   // the same picks again (a double press) is not a second mistake
             const bad = s.options.find(o => o.group === 'wrong' && state.picked.has(o.key))
                 || s.options.find(o => o.group === 'required' && !state.picked.has(o.key));
             if (bad) {
+                state.lastWrong = picks;
                 miss();
                 const fix = level === 'easy' && state.stepMistakes >= 2 ? ` Look at ${bad.label}.` : '';
                 return [{type: 'mistake', text: bad.text + fix}];
