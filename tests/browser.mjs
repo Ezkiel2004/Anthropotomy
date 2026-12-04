@@ -721,6 +721,13 @@ assert.equal(await evaluate(`document.querySelector('#gameGallery [data-game="ba
     await evaluate(`document.getElementById('docStart').click()`);
     assert.ok(await waitFor(`window.__doc.step==='scan'&&window.__doc.idle`),'The scan step starts');
     assert.equal(await evaluate(`document.querySelector('#gameUi .doc-step').textContent`),'Step 1 of 3: scan','The tray names the step');
+    // The pixels: the room shows around the lens, and the X-ray view (not the room's background) inside it.
+    const pixels=await evaluate(`(()=>{const s=window.__doc.stage,gl=s.renderer.getContext(),c=s.canvas,t=window.__doc.target(),box=c.getBoundingClientRect(),k=c.width/c.clientWidth;
+        const read=(x,y)=>{const p=new Uint8Array(4);gl.readPixels(Math.round(x*k),Math.round(c.height-y*k),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);return [...p.slice(0,3)];};
+        s.setLens({x:t.x-box.left,y:t.y-box.top,r:60});s.render();
+        return {inside:read(t.x-box.left+30,t.y-box.top+30),outside:read(t.x-box.left+200,t.y-box.top)};})()`);
+    const isBackground=p=>Math.abs(p[0]-223)<6&&Math.abs(p[1]-231)<6&&Math.abs(p[2]-234)<6;
+    assert.ok(!isBackground(pixels.inside)&&pixels.inside[2]>pixels.inside[0],`Inside the lens is the dark blue X-ray field or the inner parts, not the room (${pixels.inside})`);
     const before=await evaluate('window.__doc.lens');
     await press('ArrowLeft','ArrowLeft',37);
     const after=await evaluate('window.__doc.lens');

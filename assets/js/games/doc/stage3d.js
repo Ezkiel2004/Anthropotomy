@@ -209,9 +209,14 @@ export function createStage(container, {reducedMotion = false} = {}) {
                 field.scale.set(size.w, size.h, 1);
                 renderer.render(overlay, flat);
                 renderer.clearDepth();
+                // A colour background makes render() clear the screen (and the stencil) first, which would wipe out the
+                // room and the lens, so the inner pass draws with no background.
+                const background = scene.background;
+                scene.background = null;
                 camera.layers.set(INNER_LAYER);
                 renderer.render(scene, camera);
                 camera.layers.set(0);
+                scene.background = background;
             }
             return true;
         },
@@ -227,6 +232,8 @@ export function createStage(container, {reducedMotion = false} = {}) {
             renderer.domElement.remove();
         },
 
-        get canvas() { return renderer.domElement; }
+        get canvas() { return renderer.domElement; },
+        get camera() { return camera; },       // for the debug hook
+        get renderer() { return renderer; }
     };
 }
